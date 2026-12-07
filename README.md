@@ -27,8 +27,10 @@ design carries into the new system.
   24 simultaneous requests for the last free bed produce exactly one admission.
 - React + TypeScript shell with unit tests (Vitest) and a browser test
   (Playwright).
-- A container image with a JDK AOT cache for faster cold starts, and the
-  scripts used to measure it under free-tier limits.
+- Two container images, a JVM image with a JDK AOT cache and a GraalVM native
+  image, measured for startup, memory, load and database outages under
+  free-tier limits ([`measurements/`](measurements),
+  [ADR 0005](docs/adr/0005-free-hosting-topology.md)).
 
 ## Running it
 
@@ -49,7 +51,7 @@ frontend/           React + TypeScript app
 legacy/smart-care/  original university submission (unchanged)
 docs/               architecture, decisions (adr/), audit of the original
 measurements/       startup and memory results under hosting limits
-scripts/            measurement scripts
+scripts/            measurement and outage scripts
 ```
 
 ## Not a clinical system
