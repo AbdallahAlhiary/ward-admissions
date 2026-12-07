@@ -32,8 +32,7 @@ class WardAdministrationServiceTest {
     @Test
     void codesAndLabelsAreUnique() {
         rule(BusinessRule.DUPLICATE_CODE, () -> h.wards.createWard(h.admin, "med", "Another medicine ward"));
-        RoomId room =
-                h.store.read(() -> h.wardRepo.roomsInWard(h.med)).getFirst().id();
+        RoomId room = h.read(() -> h.wardRepo.roomsInWard(h.med)).getFirst().id();
         rule(BusinessRule.DUPLICATE_CODE, () -> h.wards.addRoom(h.admin, h.med, "room 1"));
         rule(BusinessRule.DUPLICATE_CODE, () -> h.wards.addBed(h.admin, room, "m-1"));
     }

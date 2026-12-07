@@ -1,74 +1,91 @@
 package io.github.abdallahalhiary.wardadmissions.support;
 
+import io.github.abdallahalhiary.wardadmissions.admission.application.AdmissionRepository;
 import io.github.abdallahalhiary.wardadmissions.admission.application.AdmissionService;
 import io.github.abdallahalhiary.wardadmissions.admission.application.AdmitPatient;
 import io.github.abdallahalhiary.wardadmissions.admission.domain.Admission;
 import io.github.abdallahalhiary.wardadmissions.admission.domain.AdmissionId;
+import io.github.abdallahalhiary.wardadmissions.admission.infrastructure.JdbcAdmissionRepository;
+import io.github.abdallahalhiary.wardadmissions.audit.application.AuditLog;
 import io.github.abdallahalhiary.wardadmissions.audit.domain.AuditAction;
 import io.github.abdallahalhiary.wardadmissions.audit.domain.AuditEvent;
+import io.github.abdallahalhiary.wardadmissions.audit.infrastructure.JdbcAuditLog;
+import io.github.abdallahalhiary.wardadmissions.patient.application.PatientRepository;
 import io.github.abdallahalhiary.wardadmissions.patient.application.PatientService;
 import io.github.abdallahalhiary.wardadmissions.patient.application.RegisterPatient;
 import io.github.abdallahalhiary.wardadmissions.patient.domain.PatientId;
 import io.github.abdallahalhiary.wardadmissions.patient.domain.Sex;
+import io.github.abdallahalhiary.wardadmissions.patient.infrastructure.JdbcPatientRepository;
+import io.github.abdallahalhiary.wardadmissions.platform.persistence.SpringTransactionRunner;
+import io.github.abdallahalhiary.wardadmissions.procedure.application.ProcedureCatalog;
 import io.github.abdallahalhiary.wardadmissions.procedure.application.ProcedureCatalogService;
+import io.github.abdallahalhiary.wardadmissions.procedure.application.ProcedureOrderRepository;
 import io.github.abdallahalhiary.wardadmissions.procedure.application.ProcedureService;
 import io.github.abdallahalhiary.wardadmissions.procedure.domain.ProcedureOrder;
 import io.github.abdallahalhiary.wardadmissions.procedure.domain.ProcedureOrderId;
+import io.github.abdallahalhiary.wardadmissions.procedure.infrastructure.JdbcProcedureCatalog;
+import io.github.abdallahalhiary.wardadmissions.procedure.infrastructure.JdbcProcedureOrderRepository;
 import io.github.abdallahalhiary.wardadmissions.shared.application.IdempotencyKey;
+import io.github.abdallahalhiary.wardadmissions.shared.application.IdempotencyStore;
+import io.github.abdallahalhiary.wardadmissions.shared.application.TransactionRunner;
 import io.github.abdallahalhiary.wardadmissions.shared.application.UseCaseSupport;
+import io.github.abdallahalhiary.wardadmissions.shared.infrastructure.JdbcIdempotencyStore;
 import io.github.abdallahalhiary.wardadmissions.staff.application.StaffAdministrationService;
+import io.github.abdallahalhiary.wardadmissions.staff.application.StaffRepository;
 import io.github.abdallahalhiary.wardadmissions.staff.domain.Role;
 import io.github.abdallahalhiary.wardadmissions.staff.domain.StaffId;
 import io.github.abdallahalhiary.wardadmissions.staff.domain.StaffMember;
-import io.github.abdallahalhiary.wardadmissions.support.memory.InMemoryRepositories;
-import io.github.abdallahalhiary.wardadmissions.support.memory.InMemoryStore;
+import io.github.abdallahalhiary.wardadmissions.staff.infrastructure.JdbcStaffRepository;
 import io.github.abdallahalhiary.wardadmissions.ward.application.WardAdministrationService;
+import io.github.abdallahalhiary.wardadmissions.ward.application.WardRepository;
 import io.github.abdallahalhiary.wardadmissions.ward.domain.Bed;
 import io.github.abdallahalhiary.wardadmissions.ward.domain.BedId;
 import io.github.abdallahalhiary.wardadmissions.ward.domain.RoomId;
 import io.github.abdallahalhiary.wardadmissions.ward.domain.WardId;
+import io.github.abdallahalhiary.wardadmissions.ward.infrastructure.JdbcWardRepository;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import javax.sql.DataSource;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 
 /**
- * A small fictional hospital wired from the real services over the in-memory store: two wards (MED with 4 beds, SURG
- * with 2), an administrator, two doctors, two nurses (one per ward) and a short procedure catalogue. Every service
- * call goes through the same code paths production will use.
+ * A small fictional hospital wired from the real services over the real PostgreSQL adapters: two wards (MED with 4
+ * beds, SURG with 2), an administrator, two doctors, two nurses (one per ward) and a short procedure catalogue. Every
+ * service call runs the production code path, in a real transaction, against the shared test database (reset for each
+ * fixture), connected as the least-privilege application role.
  */
 public final class Hospital {
 
     public static final Instant START = Instant.parse("2026-03-02T07:30:00Z"); // 10:30 in Amman
 
-    public final MutableClock clock = new MutableClock(START);
-    public final InMemoryStore store = new InMemoryStore();
+    public final TestDatabase database = TestDatabase.get();
+    public final MutableClock clock;
+    public final Faults faults = new Faults();
+    public final TransactionRunner transactions;
+    private final JdbcClient jdbc;
 
-    public final InMemoryRepositories.Patients patientRepo = new InMemoryRepositories.Patients(store);
-    public final InMemoryRepositories.StaffMembers staffRepo = new InMemoryRepositories.StaffMembers(store);
-    public final InMemoryRepositories.Wards wardRepo = new InMemoryRepositories.Wards(store);
-    public final InMemoryRepositories.Admissions admissionRepo = new InMemoryRepositories.Admissions(store);
-    public final InMemoryRepositories.Procedures catalogRepo = new InMemoryRepositories.Procedures(store);
-    public final InMemoryRepositories.Orders orderRepo = new InMemoryRepositories.Orders(store);
+    public final PatientRepository patientRepo;
+    public final StaffRepository staffRepo;
+    public final WardRepository wardRepo;
+    public final AdmissionRepository admissionRepo;
+    public final ProcedureCatalog catalogRepo;
+    public final ProcedureOrderRepository orderRepo;
+    public final AuditLog auditLog;
 
-    public final UseCaseSupport support = new UseCaseSupport(
-            clock,
-            store,
-            staffRepo,
-            new InMemoryRepositories.Audit(store),
-            new InMemoryRepositories.Idempotency(store));
-
-    public final PatientService patients = new PatientService(support, patientRepo, admissionRepo, orderRepo);
-    public final AdmissionService admissions =
-            new AdmissionService(support, admissionRepo, patientRepo, wardRepo, staffRepo, orderRepo);
-    public final WardAdministrationService wards =
-            new WardAdministrationService(support, wardRepo, admissionRepo, patientRepo);
-    public final StaffAdministrationService staffAdmin =
-            new StaffAdministrationService(support, staffRepo, wardRepo, admissionRepo);
-    public final ProcedureCatalogService catalog = new ProcedureCatalogService(support, catalogRepo);
-    public final ProcedureService procedures =
-            new ProcedureService(support, orderRepo, catalogRepo, admissionRepo, patientRepo, wardRepo);
+    public final UseCaseSupport support;
+    public final PatientService patients;
+    public final AdmissionService admissions;
+    public final WardAdministrationService wards;
+    public final StaffAdministrationService staffAdmin;
+    public final ProcedureCatalogService catalog;
+    public final ProcedureService procedures;
 
     public final StaffId admin;
     public final StaffId drHaddad;
@@ -85,8 +102,40 @@ public final class Hospital {
     }
 
     public Hospital(int medBedCount, int surgBedCount) {
+        this(medBedCount, surgBedCount, START, MutableClock.HOSPITAL_ZONE);
+    }
+
+    public Hospital(int medBedCount, int surgBedCount, Instant start, ZoneId zone) {
+        this(medBedCount, surgBedCount, start, zone, TestDatabase.get().appDataSource());
+    }
+
+    /** With a specific pool, for example one sized like production for load measurements. */
+    public Hospital(int medBedCount, int surgBedCount, Instant start, ZoneId zone, DataSource dataSource) {
+        database.reset();
+        clock = new MutableClock(start, zone);
+        jdbc = JdbcClient.create(dataSource);
+        transactions = new SpringTransactionRunner(new DataSourceTransactionManager(dataSource));
+        patientRepo = faults.wrap(PatientRepository.class, new JdbcPatientRepository(jdbc), "patient");
+        staffRepo = faults.wrap(StaffRepository.class, new JdbcStaffRepository(jdbc), "staff");
+        wardRepo = faults.wrap(WardRepository.class, new JdbcWardRepository(jdbc), "ward");
+        admissionRepo = faults.wrap(AdmissionRepository.class, new JdbcAdmissionRepository(jdbc), "admission");
+        catalogRepo = faults.wrap(ProcedureCatalog.class, new JdbcProcedureCatalog(jdbc), "procedureType");
+        orderRepo =
+                faults.wrap(ProcedureOrderRepository.class, new JdbcProcedureOrderRepository(jdbc), "procedureOrder");
+        auditLog = faults.wrap(AuditLog.class, new JdbcAuditLog(jdbc), "audit");
+        IdempotencyStore idempotency =
+                faults.wrap(IdempotencyStore.class, new JdbcIdempotencyStore(jdbc), "idempotency");
+
+        support = new UseCaseSupport(clock, transactions, staffRepo, auditLog, idempotency);
+        patients = new PatientService(support, patientRepo, admissionRepo, orderRepo);
+        admissions = new AdmissionService(support, admissionRepo, patientRepo, wardRepo, staffRepo, orderRepo);
+        wards = new WardAdministrationService(support, wardRepo, admissionRepo, patientRepo);
+        staffAdmin = new StaffAdministrationService(support, staffRepo, wardRepo, admissionRepo);
+        catalog = new ProcedureCatalogService(support, catalogRepo);
+        procedures = new ProcedureService(support, orderRepo, catalogRepo, admissionRepo, patientRepo, wardRepo);
+
         StaffMember bootstrapAdmin = StaffMember.create("admin", "Site Administrator", Role.ADMIN);
-        store.run(() -> staffRepo.insert(bootstrapAdmin)); // the seeding command does this in production
+        transactions.run(() -> staffRepo.insert(bootstrapAdmin)); // the seeding command does this in production
         admin = bootstrapAdmin.id();
 
         med = wards.createWard(admin, "MED", "General Medicine");
@@ -145,28 +194,42 @@ public final class Hospital {
                         today().plusDays(5)));
     }
 
+    /** Reads committed data for assertions, in a transaction of its own, outside any service. */
+    public <T> T read(Supplier<T> query) {
+        return transactions.inTransaction(query);
+    }
+
+    /** Makes the named operation fail part-way through the transaction (see {@link Faults}). */
+    public void failWhen(Predicate<String> operation) {
+        faults.failWhen(operation);
+    }
+
+    public List<AuditEvent> auditTrail() {
+        return database.auditTrail();
+    }
+
     public Admission admission(AdmissionId id) {
-        return store.read(() -> admissionRepo.findById(id).orElseThrow());
+        return read(() -> admissionRepo.findById(id).orElseThrow());
     }
 
     public Bed bed(BedId id) {
-        return store.read(() -> wardRepo.findBed(id).orElseThrow());
+        return read(() -> wardRepo.findBed(id).orElseThrow());
     }
 
     public ProcedureOrder order(ProcedureOrderId id) {
-        return store.read(() -> orderRepo.findById(id).orElseThrow());
+        return read(() -> orderRepo.findById(id).orElseThrow());
     }
 
     public StaffMember staff(StaffId id) {
-        return store.read(() -> staffRepo.findById(id).orElseThrow());
+        return read(() -> staffRepo.findById(id).orElseThrow());
     }
 
     public List<AuditEvent> audit(AuditAction action) {
-        return store.auditTrail().stream().filter(e -> e.action() == action).toList();
+        return auditTrail().stream().filter(e -> e.action() == action).toList();
     }
 
     public Set<BedId> occupiedBeds() {
-        return store.read(() -> Set.copyOf(store.read(() -> admissionRepoActiveBeds())));
+        return read(() -> Set.copyOf(admissionRepoActiveBeds()));
     }
 
     private List<BedId> admissionRepoActiveBeds() {

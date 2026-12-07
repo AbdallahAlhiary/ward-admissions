@@ -62,7 +62,7 @@ class SmartCareDefectRegressionTest {
     @DisplayName("Smart Care accepted rooms with capacity 0 or -3")
     void capacityIsTheBedsThatExist() {
         var room = h.wards.addRoom(h.admin, h.med, "Empty room");
-        assertThat(h.store.read(() -> h.wardRepo.bedsInWard(h.med))).hasSize(4);
+        assertThat(h.read(() -> h.wardRepo.bedsInWard(h.med))).hasSize(4);
         invalid("label", () -> h.wards.addBed(h.admin, room, " "));
     }
 

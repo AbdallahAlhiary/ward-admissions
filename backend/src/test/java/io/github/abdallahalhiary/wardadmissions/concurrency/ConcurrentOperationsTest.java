@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.abdallahalhiary.wardadmissions.admission.application.AdmitPatient;
 import io.github.abdallahalhiary.wardadmissions.admission.application.DischargePatient;
+import io.github.abdallahalhiary.wardadmissions.admission.application.TransferPatient;
 import io.github.abdallahalhiary.wardadmissions.admission.domain.Admission;
 import io.github.abdallahalhiary.wardadmissions.admission.domain.AdmissionId;
 import io.github.abdallahalhiary.wardadmissions.admission.domain.DischargeDisposition;
@@ -36,9 +37,10 @@ import org.junit.jupiter.api.RepeatedTest;
  * together and then checks the invariants, not the order things happened in. Outcomes are named by the error code the
  * client would see, or "OK".
  *
- * <p>The in-memory store serialises transactions, so these tests prove the services check the rules inside the
- * transaction (after locking) rather than before it. The PostgreSQL row locks behind the same contract are proven by
- * {@code BedAllocationLockingTest} and {@code SchemaConstraintsTest}.
+ * <p>Everything runs on PostgreSQL 18 through the real JDBC adapters, with real row locks, READ COMMITTED and the
+ * production lock and statement timeouts. No outcome may be {@code BUSY}: that would mean a deadlock or a lock wait
+ * over 5 seconds, and the services take locks in one fixed order (patient, admission, staff, bed) precisely so that
+ * neither happens. A deadlock here is a bug to investigate, not something to retry.
  */
 class ConcurrentOperationsTest {
 
@@ -57,7 +59,7 @@ class ConcurrentOperationsTest {
                 new AdmitPatient(patients.get(i), h.med, null, h.drHaddad, "x", h.today())));
 
         assertThat(outcomes).containsEntry("OK", 10L).containsEntry("NO_FREE_BED", 14L);
-        List<BedId> beds = h.store.read(() -> h.admissionRepo.findActiveInWard(h.med)).stream()
+        List<BedId> beds = h.read(() -> h.admissionRepo.findActiveInWard(h.med)).stream()
                 .map(Admission::currentBed)
                 .toList();
         assertThat(beds).hasSize(10).doesNotHaveDuplicates().containsExactlyInAnyOrderElementsOf(h.medBeds);
@@ -141,6 +143,148 @@ class ConcurrentOperationsTest {
             assertThat(outcomes).containsEntry("OK", 1L);
             assertThat(outcomes.keySet()).containsAnyOf("STALE_VERSION", "ACCESS_DENIED");
         }
+    }
+
+    @RepeatedTest(5)
+    void twoDoctorsAdmittingDifferentPatientsToTheLastFreeBedAdmitOne() throws Exception {
+        h.staffAdmin.assignToWard(h.admin, h.drNasser, 0, h.med);
+        for (int i = 0; i < 9; i++) {
+            h.admitToMed(h.registerPatient("Filler" + i, "Patient"), i);
+        }
+        PatientId lina = h.registerPatient("Lina", "Haddad");
+        PatientId sami = h.registerPatient("Sami", "Khoury");
+        BedId last = h.medBeds.get(9);
+        Map<String, Long> outcomes = race(
+                2,
+                i -> h.admissions.admit(
+                        i == 0 ? h.drHaddad : h.drNasser,
+                        IdempotencyKey.random(),
+                        new AdmitPatient(
+                                i == 0 ? lina : sami,
+                                h.med,
+                                i == 0 ? last : null,
+                                i == 0 ? h.drHaddad : h.drNasser,
+                                "x",
+                                h.today())));
+
+        // One gets the bed. The other is told the ward is full or that the bed is taken, depending on whether it
+        // named the bed or asked for any free one.
+        assertThat(outcomes).containsEntry("OK", 1L);
+        assertThat(outcomes.keySet()).doesNotContain("BUSY");
+        assertThat(h.occupiedBeds()).hasSize(10).contains(last);
+    }
+
+    @RepeatedTest(5)
+    void theSameKeyUsedForDifferentRequestsAtOnceActsForExactlyOne() throws Exception {
+        List<PatientId> patients = IntStream.range(0, THREADS)
+                .mapToObj(i -> h.registerPatient("Patient" + i, "Key"))
+                .toList();
+        IdempotencyKey key = IdempotencyKey.random();
+        Map<String, Long> outcomes = race(i -> h.admissions.admit(
+                h.drHaddad, key, new AdmitPatient(patients.get(i), h.med, null, h.drHaddad, "x", h.today())));
+
+        assertThat(outcomes).containsEntry("OK", 1L).containsEntry("IDEMPOTENCY_KEY_REUSED", (long) THREADS - 1);
+        assertThat(h.occupiedBeds()).hasSize(1);
+    }
+
+    @RepeatedTest(5)
+    void aTransferAndADischargeOfTheSamePatientCannotBothApply() throws Exception {
+        AdmissionId id = h.admitToMed(h.registerPatient("Lina", "Haddad"), 0);
+        Map<String, Long> outcomes = race(2, i -> {
+            if (i == 0) {
+                h.admissions.transfer(
+                        h.drHaddad, IdempotencyKey.random(), new TransferPatient(id, 0, h.med, h.medBeds.get(1), "x"));
+            } else {
+                h.admissions.discharge(
+                        h.drHaddad,
+                        IdempotencyKey.random(),
+                        new DischargePatient(id, 0, DischargeDisposition.HOME, null, false));
+            }
+            return null;
+        });
+
+        assertThat(outcomes).containsEntry("OK", 1L).containsEntry("STALE_VERSION", 1L);
+        Admission a = h.admission(id);
+        assertThat(a.version()).isEqualTo(1);
+        if (a.isActive()) {
+            assertThat(a.stays()).hasSize(2);
+            assertThat(h.occupiedBeds()).containsExactly(h.medBeds.get(1));
+        } else {
+            assertThat(a.stays()).hasSize(1);
+            assertThat(h.occupiedBeds()).isEmpty();
+        }
+    }
+
+    @RepeatedTest(5)
+    void twoTransfersIntoTheSameBedMoveOnePatient() throws Exception {
+        AdmissionId lina = h.admitToMed(h.registerPatient("Lina", "Haddad"), 0);
+        AdmissionId sami = h.admitToMed(h.registerPatient("Sami", "Khoury"), 1);
+        BedId target = h.medBeds.get(2);
+        Map<String, Long> outcomes = race(2, i -> {
+            h.admissions.transfer(
+                    h.drHaddad,
+                    IdempotencyKey.random(),
+                    new TransferPatient(i == 0 ? lina : sami, 0, h.med, target, "x"));
+            return null;
+        });
+
+        assertThat(outcomes).containsEntry("OK", 1L).containsEntry("BED_OCCUPIED", 1L);
+        assertThat(h.occupiedBeds()).hasSize(2).contains(target);
+    }
+
+    /**
+     * Every kind of change at once, on overlapping patients and beds: admissions, transfers in both directions
+     * between wards, discharges and procedure orders. Whatever the interleaving, no request may deadlock or time out
+     * waiting for a lock, and the stored state must satisfy every invariant.
+     */
+    @RepeatedTest(5)
+    void aMixedWorkloadNeverDeadlocks() throws Exception {
+        h.staffAdmin.assignToWard(h.admin, h.drNasser, 0, h.surg);
+        List<AdmissionId> admitted = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            admitted.add(h.admitToMed(h.registerPatient("Resident" + i, "Mixed"), i));
+        }
+        List<PatientId> waiting = IntStream.range(0, 6)
+                .mapToObj(i -> h.registerPatient("Waiting" + i, "Mixed"))
+                .toList();
+        Map<String, Long> outcomes = race(i -> switch (i % 4) {
+            case 0 ->
+                h.admissions.admit(
+                        h.drHaddad,
+                        IdempotencyKey.random(),
+                        new AdmitPatient(waiting.get(i / 4 % 6), h.med, null, h.drHaddad, "x", h.today()));
+            case 1 -> {
+                AdmissionId id = admitted.get(i / 4 % 6);
+                h.admissions.transfer(
+                        h.drHaddad,
+                        IdempotencyKey.random(),
+                        new TransferPatient(id, h.admission(id).version(), h.surg, null, "x"));
+                yield null;
+            }
+            case 2 -> {
+                AdmissionId id = admitted.get((i / 4 + 3) % 6);
+                h.admissions.discharge(
+                        h.drHaddad,
+                        IdempotencyKey.random(),
+                        new DischargePatient(id, h.admission(id).version(), DischargeDisposition.HOME, null, true));
+                yield null;
+            }
+            default ->
+                h.procedures.order(
+                        h.drHaddad,
+                        IdempotencyKey.random(),
+                        new OrderProcedure(admitted.get(i / 4 % 6), "XRAY-CHEST", Priority.ROUTINE, null, null));
+        });
+
+        assertThat(outcomes.keySet()).doesNotContain("BUSY");
+        assertThat(outcomes).containsKey("OK");
+        List<Admission> active = h.read(() -> {
+            List<Admission> all = new ArrayList<>(h.admissionRepo.findActiveInWard(h.med));
+            all.addAll(h.admissionRepo.findActiveInWard(h.surg));
+            return all;
+        });
+        assertThat(active).extracting(Admission::currentBed).doesNotHaveDuplicates();
+        assertThat(active).extracting(Admission::patientId).doesNotHaveDuplicates();
     }
 
     Map<String, Long> race(Function<Integer, Object> attempt) throws Exception {

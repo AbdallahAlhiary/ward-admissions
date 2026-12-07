@@ -18,6 +18,10 @@ public final class MutableClock extends Clock {
         this(new AtomicReference<>(start), HOSPITAL_ZONE);
     }
 
+    public MutableClock(Instant start, ZoneId zone) {
+        this(new AtomicReference<>(start), zone);
+    }
+
     private MutableClock(AtomicReference<Instant> now, ZoneId zone) {
         this.now = now;
         this.zone = zone;

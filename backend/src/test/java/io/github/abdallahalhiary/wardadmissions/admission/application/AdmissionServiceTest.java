@@ -23,7 +23,7 @@ import io.github.abdallahalhiary.wardadmissions.shared.domain.NotFoundException;
 import io.github.abdallahalhiary.wardadmissions.staff.domain.Role;
 import io.github.abdallahalhiary.wardadmissions.staff.domain.StaffId;
 import io.github.abdallahalhiary.wardadmissions.support.Hospital;
-import io.github.abdallahalhiary.wardadmissions.support.memory.InMemoryStore;
+import io.github.abdallahalhiary.wardadmissions.support.InjectedFailure;
 import io.github.abdallahalhiary.wardadmissions.ward.domain.BedId;
 import java.time.Duration;
 import org.junit.jupiter.api.Nested;
@@ -193,8 +193,7 @@ class AdmissionServiceTest {
                     h.drHaddad,
                     IdempotencyKey.random(),
                     new DischargePatient(
-                            h.store
-                                    .read(() -> h.admissionRepo.findActiveByPatient(sami))
+                            h.read(() -> h.admissionRepo.findActiveByPatient(sami))
                                     .orElseThrow()
                                     .id(),
                             0,
@@ -404,14 +403,13 @@ class AdmissionServiceTest {
 
         @Test
         void ifTheAuditWriteFailsTheAdmissionIsNotStored() {
-            h.store.failWhen(op -> op.equals("audit:PATIENT_ADMITTED"));
+            h.failWhen(op -> op.equals("audit:PATIENT_ADMITTED"));
             IdempotencyKey key = IdempotencyKey.random();
             assertThatThrownBy(() -> h.admissions.admit(h.drHaddad, key, admitCommand(lina, h.medBeds.get(0))))
-                    .isInstanceOf(InMemoryStore.InjectedFailure.class);
-            h.store.failWhen(op -> false);
+                    .isInstanceOf(InjectedFailure.class);
+            h.failWhen(op -> false);
 
-            assertThat(h.store.read(() -> h.admissionRepo.findActiveByPatient(lina)))
-                    .isEmpty();
+            assertThat(h.read(() -> h.admissionRepo.findActiveByPatient(lina))).isEmpty();
             assertThat(h.occupiedBeds()).isEmpty();
             // The retry with the same key succeeds: the failed attempt left nothing behind.
             AdmissionId id = h.admissions.admit(h.drHaddad, key, admitCommand(lina, h.medBeds.get(0)));
@@ -425,13 +423,13 @@ class AdmissionServiceTest {
                     h.drHaddad,
                     IdempotencyKey.random(),
                     new OrderProcedure(id, "BLOOD-CBC", Priority.ROUTINE, null, null));
-            h.store.failWhen(op -> op.equals("update:admission"));
+            h.failWhen(op -> op.equals("update:admission"));
             assertThatThrownBy(() -> h.admissions.discharge(
                             h.drHaddad,
                             IdempotencyKey.random(),
                             new DischargePatient(id, 0, DischargeDisposition.HOME, null, true)))
-                    .isInstanceOf(InMemoryStore.InjectedFailure.class);
-            h.store.failWhen(op -> false);
+                    .isInstanceOf(InjectedFailure.class);
+            h.failWhen(op -> false);
 
             assertThat(h.order(cbc).status()).isEqualTo(OrderStatus.PENDING);
             assertThat(h.admission(id).isActive()).isTrue();

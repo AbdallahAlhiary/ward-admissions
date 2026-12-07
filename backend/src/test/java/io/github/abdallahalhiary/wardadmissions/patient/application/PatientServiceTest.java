@@ -33,13 +33,11 @@ class PatientServiceTest {
     void registrationAssignsSequentialHospitalNumbers() {
         PatientId a = h.patients.register(h.nurseMed, IdempotencyKey.random(), lina(false));
         PatientId b = h.registerPatient("Sami", "Khoury");
-        String first = h.store
-                .read(() -> h.patientRepo.findById(a))
+        String first = h.read(() -> h.patientRepo.findById(a))
                 .orElseThrow()
                 .hospitalNumber()
                 .value();
-        String second = h.store
-                .read(() -> h.patientRepo.findById(b))
+        String second = h.read(() -> h.patientRepo.findById(b))
                 .orElseThrow()
                 .hospitalNumber()
                 .value();
@@ -149,7 +147,7 @@ class PatientServiceTest {
                 () -> h.patients.changeDetails(h.nurseMed, patient, 0, "Lina", "Haddad", BORN, Sex.FEMALE, null));
         denied(() -> h.patients.changeDetails(h.nurseSurg, patient, 1, "X", "Y", BORN, Sex.FEMALE, null));
         // The audit trail records which fields changed, never the values.
-        assertThat(h.store.auditTrail())
+        assertThat(h.auditTrail())
                 .allSatisfy(e -> assertThat(e.details().values())
                         .noneMatch(v -> v.contains("Haddad-Saleh") || v.contains("+962")));
     }
