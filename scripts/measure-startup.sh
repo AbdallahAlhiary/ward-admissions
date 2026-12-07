@@ -20,7 +20,7 @@ if ! docker ps --format '{{.Names}}' | grep -q '^ward-measure-db$'; then
 fi
 
 entry=()
-if [[ $mode == noaot ]]; then entry=(--entrypoint java); fi
+if [[ $mode == noaot ]]; then entry=(--entrypoint java); fi  # aot and native use the image's entrypoint
 
 mib() { docker stats --no-stream --format '{{.MemUsage}}' "$1" | awk '{v=$1; if (v ~ /GiB/) {sub("GiB","",v); v*=1024} else {sub("MiB","",v)}; printf "%.0f", v}'; }
 
@@ -44,12 +44,16 @@ for run in $(seq 1 "$runs"); do
   sleep 3
   mem_start=$(mib ward-measure-api)
   # 60 s of 20 concurrent clients on the health endpoint, which checks the database.
-  errors=$(seq 1 20 | xargs -P 20 -I{} bash -c '
-    e=0; t=$((SECONDS+60))
-    while (( SECONDS < t )); do
-      code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 localhost:18080/actuator/health) || code=000
-      [[ $code == 200 ]] || e=$((e+1))
-    done; echo $e' | awk '{s+=$1} END {print s+0}')
+  # The clients run in a container on the same network: going through the host's
+  # published port at this rate exhausts the host's ephemeral ports instead, and even
+  # inside the network the default port range (~28k) runs out at ~470 requests/s.
+  errors=$(docker run --rm --network $net --sysctl net.ipv4.ip_local_port_range="1024 65535" --sysctl net.ipv4.tcp_tw_reuse=1 curlimages/curl:latest sh -c '
+    for j in $(seq 1 20); do
+      (end=$(( $(date +%s) + 60 ))
+       while [ $(date +%s) -lt $end ]; do
+         curl -s -o /dev/null -w "%{http_code}\n" --max-time 10 http://ward-measure-api:8080/actuator/health
+       done) &
+    done; wait' | grep -vc '^200$' || true)
   mem_load=$(mib ward-measure-api)
   printf '%s,%s,%s,%s,%.1f,%s,%s,%s\n' "$cpus" "$memory" "$mode" "$run" "$(echo "$end - $start" | bc)" "$mem_start" "$mem_load" "$errors"
   docker logs ward-measure-api > "measurements/raw/api-${cpus}-${mode}-${run}.log" 2>&1 || true

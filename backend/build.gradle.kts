@@ -2,6 +2,7 @@ plugins {
     java
     alias(libs.plugins.spring.boot)
     alias(libs.plugins.spotless)
+    alias(libs.plugins.graalvm.native)
 }
 
 java {
@@ -33,7 +34,11 @@ dependencies {
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
-    options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror", "-parameters"))
+    options.compilerArgs.add("-parameters")
+    // Strict lint for our code only; Spring's generated AOT sources are excluded.
+    if (name == "compileJava" || name == "compileTestJava") {
+        options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror"))
+    }
 }
 
 tasks.test {
@@ -57,4 +62,14 @@ spotless {
 
 tasks.jar {
     enabled = false
+}
+
+// Native executable (GraalVM, `./gradlew :backend:nativeCompile`) is evaluated as a
+// cold-start option for free hosting; the JVM image remains the default build.
+graalvmNative {
+    toolchainDetection = false
+    binaries.named("main") {
+        imageName = "ward-admissions"
+        buildArgs.addAll("--parallelism=2", "-march=compatibility")
+    }
 }

@@ -1,0 +1,11 @@
+# Runtime image for the GraalVM native executable.
+# Build the executable first (needs GraalVM 25 and about 6 GB of RAM):
+#   GRAALVM_HOME=/path/to/graalvm ./gradlew :backend:nativeCompile
+#   docker build -f backend/Dockerfile.native -t ward-admissions:native .
+FROM ubuntu:24.04
+RUN groupadd --system app && useradd --system --gid app --home /opt/app app
+WORKDIR /opt/app
+COPY --chown=app:app backend/build/native/nativeCompile/ ./
+USER app
+EXPOSE 8080
+ENTRYPOINT ["./ward-admissions", "-Xmx256m"]

@@ -1,0 +1,10 @@
+cpus,memory,mode,run,seconds_to_healthy,mem_after_start_mib,mem_after_load_mib,load_errors
+0.1,512m,native,1,3.8,75,92,0
+0.1,512m,native,2,3.7,76,95,0
+0.1,512m,native,3,3.7,75,95,0
+0.5,512m,native,1,0.8,75,107,0
+0.5,512m,native,2,0.8,75,33,0
+0.5,512m,native,3,0.8,76,31,0
+1.0,512m,native,1,0.9,75,30,0
+1.0,512m,native,2,0.8,76,33,0
+1.0,512m,native,3,0.9,75,29,0

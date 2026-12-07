@@ -1,3 +1,10 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
 plugins {
     // Lets Gradle download the required JDK when it is not installed locally.
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
