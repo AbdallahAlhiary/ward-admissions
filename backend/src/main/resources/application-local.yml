@@ -1,0 +1,7 @@
+# Local development only: the throwaway database from compose.yaml. Activated by `./gradlew :backend:bootRun`
+# (see build.gradle.kts) or SPRING_PROFILES_ACTIVE=local. Never used in a deployed environment.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ward_admissions
+    username: ward
+    password: ward

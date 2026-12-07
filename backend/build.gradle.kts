@@ -20,7 +20,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation(libs.flyway.postgresql)
-    runtimeOnly(libs.postgresql)
+    implementation(libs.postgresql)  // compile-time too: PostgresErrors reads the server error's constraint name
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
@@ -42,8 +42,29 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 tasks.test {
-    useJUnitPlatform()
+    useJUnitPlatform { excludeTags("measurement") }
     testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+}
+
+// Not part of `check`: a timed load run of the real services on PostgreSQL with the production pool size.
+val measureServiceLoad by tasks.registering(Test::class) {
+    description = "Measures use-case throughput, latency, pool use and heap on PostgreSQL."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("measurement") }
+    maxHeapSize = "256m"
+    // ./gradlew :backend:measureServiceLoad -Pclients=100 -Pseconds=30 -Ppool=5
+    listOf("clients", "seconds", "pool").forEach { key ->
+        providers.gradleProperty(key).orNull?.let { systemProperty(key, it) }
+    }
+    outputs.upToDateWhen { false }
+    testLogging { showStandardStreams = true }
+}
+
+tasks.bootRun {
+    // Local runs use the compose.yaml database; deployed environments set their own variables.
+    systemProperty("spring.profiles.active", System.getenv("SPRING_PROFILES_ACTIVE") ?: "local")
 }
 
 tasks.bootJar {

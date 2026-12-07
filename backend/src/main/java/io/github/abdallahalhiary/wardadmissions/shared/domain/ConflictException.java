@@ -11,7 +11,12 @@ public final class ConflictException extends DomainException {
         /** The record was changed by someone else after the client read it. */
         STALE_VERSION,
         /** The idempotency key was already used for a different request. */
-        IDEMPOTENCY_KEY_REUSED
+        IDEMPOTENCY_KEY_REUSED,
+        /**
+         * Another request held the record for too long (lock timeout) or the database broke a deadlock. Nothing was
+         * stored; retrying the same request is safe.
+         */
+        BUSY
     }
 
     private final Reason reason;

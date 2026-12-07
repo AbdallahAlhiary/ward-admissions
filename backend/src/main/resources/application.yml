@@ -4,19 +4,42 @@ spring:
   threads:
     virtual:
       enabled: true
+  # Credentials come only from the environment (or a secret store that sets it). There are deliberately no
+  # defaults here: a missing DATABASE_PASSWORD fails startup instead of silently trying a well-known password.
+  # The `local` profile (application-local.yml) supplies the throwaway credentials of compose.yaml.
+  #
+  # Privilege separation: DATABASE_USERNAME should be a login role inside `ward_app` (see V3 migration), which
+  # cannot change the schema or rewrite the audit trail. Migrations then run as the schema owner, given separately
+  # through SPRING_FLYWAY_USER / SPRING_FLYWAY_PASSWORD; Flyway uses that connection only at startup.
   datasource:
-    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/ward_admissions}
-    username: ${DATABASE_USERNAME:ward}
-    password: ${DATABASE_PASSWORD:ward}
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
     hikari:
-      # Neon's free tier and a 512 MB container both reward a small pool.
+      pool-name: ward-db
+      # Small on purpose: a 512 MB container and a free Postgres tier both prefer few connections, and each
+      # transaction here is a few milliseconds. Requests wait up to connection-timeout for a free connection.
       maximum-pool-size: ${DATABASE_POOL_SIZE:5}
-      minimum-idle: 1
+      minimum-idle: 0             # let the pool drain when idle, so a serverless database can suspend
       connection-timeout: 10000
+      validation-timeout: 3000
       idle-timeout: 120000
       max-lifetime: 600000
+      keepalive-time: 0
+      # Every connection fails fast instead of queueing forever: a row lock held for 5 s means something is wrong;
+      # a statement over 15 s is cancelled; a transaction left open and idle is ended by the server.
+      connection-init-sql: >-
+        set lock_timeout = '5s'; set statement_timeout = '15s';
+        set idle_in_transaction_session_timeout = '30s'; set timezone = 'UTC'
+      data-source-properties:
+        ApplicationName: ward-admissions
+        connectTimeout: 10
+        socketTimeout: 30
+        tcpKeepAlive: true
   flyway:
     locations: classpath:db/migration
+    validate-migration-naming: true
+    clean-disabled: true
   mvc:
     problemdetails:
       enabled: true
@@ -34,6 +57,12 @@ server:
         same-site: lax
         secure: ${SESSION_COOKIE_SECURE:false}
 
+ward-admissions:
+  hospital:
+    # Rules that depend on "today" (planned discharge dates, ages) use the hospital's calendar. Event times are
+    # stored as UTC instants whatever this is set to.
+    zone: ${HOSPITAL_ZONE:Asia/Amman}
+
 management:
   endpoints:
     web:
@@ -44,6 +73,16 @@ management:
       probes:
         enabled: true
       show-details: never
+      group:
+        # Liveness says the process works; it never depends on the database, so a database outage does not get a
+        # healthy container restarted. Readiness says requests can be served, which needs the database.
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+  health:
+    db:
+      enabled: true
 
 logging:
   structured:
