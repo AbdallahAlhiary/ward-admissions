@@ -5,9 +5,11 @@ bed board, admit / transfer / extend / discharge, procedure orders with a nurse
 worklist, staff administration and operational reports. Java 25 and Spring Boot
 on the server, PostgreSQL for storage, React and TypeScript in the browser.
 
-> **Status:** early development. Stage 1 (foundation and hosting feasibility)
-> is done; none of the hospital workflows are implemented yet. This README
-> describes what exists now and is rewritten as features land.
+> **Status:** early development. The domain and application core (Stage 2) is
+> built and tested: patients, wards and beds, admissions, transfers,
+> discharge, procedure orders, access rules and the audit trail. It is not yet
+> wired to the database or exposed over HTTP, and there is no UI beyond a shell.
+> This README describes what exists now and is rewritten as features land.
 
 The project started as **Smart Care**, a Java console application I wrote for
 an Advanced Programming module in 2026. That code is kept unchanged in
@@ -22,9 +24,21 @@ design carries into the new system.
   and a check that its sources still match the submitted files byte for byte.
 - Spring Boot API skeleton: deny-by-default security, CSRF, secure session
   settings, health probes, Flyway migrations on PostgreSQL 18.
-- Architecture rules (ArchUnit) that keep the domain free of framework code.
-- A concurrency test proving the bed-allocation design on real PostgreSQL:
-  24 simultaneous requests for the last free bed produce exactly one admission.
+- Architecture rules (ArchUnit) that keep the domain and use cases free of
+  framework code.
+- The hospital core in plain Java: patient registration with duplicate
+  detection, wards, rooms and beds, admit / transfer / extend / discharge,
+  procedure orders and a nurse worklist, staff and ward assignments. Every
+  change is versioned, repeat-safe and audited, and record access follows the
+  patient's ward and doctor ([business rules](docs/business-rules.md),
+  [access model](docs/adr/0008-access-model.md)).
+- The PostgreSQL schema for all of it, with constraints that back the rules
+  even if the code were wrong: no overlapping bed stays, one active admission
+  per patient, an append-only audit table.
+- Concurrency tests on the services and on real PostgreSQL: 24 simultaneous
+  requests for the last free bed produce exactly one admission, and a
+  procedure can never be recorded after the discharge that cancelled it.
+- A regression test for each defect found in the original coursework.
 - React + TypeScript shell with unit tests (Vitest) and a browser test
   (Playwright).
 - Two container images, a JVM image with a JDK AOT cache and a GraalVM native

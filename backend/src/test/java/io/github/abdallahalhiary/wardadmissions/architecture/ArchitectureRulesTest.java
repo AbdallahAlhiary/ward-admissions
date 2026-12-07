@@ -37,6 +37,15 @@ class ArchitectureRulesTest {
             .as("the domain model does not depend on frameworks or the database API");
 
     @ArchTest
+    static final ArchRule applicationIsFrameworkFree = noClasses()
+            .that()
+            .resideInAPackage("..application..")
+            .should()
+            .dependOnClassesThat()
+            .resideInAnyPackage("org.springframework..", "jakarta..", "java.sql..", "javax.sql..", "com.fasterxml..")
+            .as("use cases are plain Java too; Spring wires them from the outside (Stage 3)");
+
+    @ArchTest
     static final ArchRule domainDependsOnNothingOutward = noClasses()
             .that()
             .resideInAPackage("..domain..")
