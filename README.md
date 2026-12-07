@@ -5,11 +5,12 @@ bed board, admit / transfer / extend / discharge, procedure orders with a nurse
 worklist, staff administration and operational reports. Java 25 and Spring Boot
 on the server, PostgreSQL for storage, React and TypeScript in the browser.
 
-> **Status:** early development. The domain and application core (Stage 2) is
-> built and tested: patients, wards and beds, admissions, transfers,
-> discharge, procedure orders, access rules and the audit trail. It is not yet
-> wired to the database or exposed over HTTP, and there is no UI beyond a shell.
-> This README describes what exists now and is rewritten as features land.
+> **Status:** early development. The hospital core (patients, wards and beds,
+> admissions, transfers, discharge, procedure orders, access rules and the
+> audit trail) runs on PostgreSQL and is tested there, including under
+> concurrent load. It is not yet exposed over HTTP, there is no sign-in yet, and
+> the UI is still a shell. This README describes what exists now and is
+> rewritten as features land.
 
 The project started as **Smart Care**, a Java console application I wrote for
 an Advanced Programming module in 2026. That code is kept unchanged in
@@ -35,9 +36,21 @@ design carries into the new system.
 - The PostgreSQL schema for all of it, with constraints that back the rules
   even if the code were wrong: no overlapping bed stays, one active admission
   per patient, an append-only audit table.
-- Concurrency tests on the services and on real PostgreSQL: 24 simultaneous
-  requests for the last free bed produce exactly one admission, and a
-  procedure can never be recorded after the discharge that cancelled it.
+- PostgreSQL adapters (plain JDBC) for every repository, wired by Spring. The
+  application connects as a restricted database role that cannot change the
+  schema, delete clinical records or rewrite the audit trail; migrations run as
+  the owner ([ADR 0009](docs/adr/0009-persistence-and-transactions.md)).
+- Every service test runs against PostgreSQL 18 as that restricted role.
+  Concurrency tests on the real database: 24 simultaneous requests for the
+  last free bed produce exactly one admission, a transfer and a discharge of
+  the same patient never both apply, a procedure can never be recorded after
+  the discharge that cancelled it, and a mixed workload never deadlocks.
+- Failure and recovery tests: real database errors part-way through an
+  operation leave nothing behind, locks held too long time out as a retryable
+  conflict, data and repeat-safe requests survive an application restart, and
+  readiness (not liveness) follows a database outage.
+- A configurable hospital time zone (default `Asia/Amman`) for calendar rules,
+  with all event times stored as UTC instants.
 - A regression test for each defect found in the original coursework.
 - React + TypeScript shell with unit tests (Vitest) and a browser test
   (Playwright).
@@ -53,9 +66,14 @@ Requirements: JDK 25 (Gradle downloads it if missing), Docker, Node 22.
 ```sh
 ./gradlew check                    # legacy + backend tests (uses Docker for PostgreSQL)
 docker compose up -d postgres      # local database on :5432
-./gradlew :backend:bootRun         # API on :8080
+./gradlew :backend:bootRun         # API on :8080 (uses the `local` profile)
 cd frontend && npm ci && npm run dev   # UI on :5173, proxies /api and /actuator
 ```
+
+Outside the `local` profile the API needs `DATABASE_URL`, `DATABASE_USERNAME`
+and `DATABASE_PASSWORD`; there are no built-in credentials. To run migrations
+as a different (owner) role, set `SPRING_FLYWAY_USER` and
+`SPRING_FLYWAY_PASSWORD`. `HOSPITAL_ZONE` sets the hospital's time zone.
 
 ## Repository layout
 

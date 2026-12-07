@@ -38,3 +38,10 @@ native-image build on the same machine, so they are probably slower than they
 should be.
 
 `raw/` (ignored by git) keeps the API logs of each run.
+
+## Stage 3
+
+[`stage3.md`](stage3.md): startup and memory with the PostgreSQL adapters in
+place (`stage3-startup-memory-jvm.csv`), use-case throughput and pool
+behaviour under concurrent load, and the outage, readiness and idle-release
+check.

@@ -6,8 +6,8 @@ operations for a single hospital. Patients, beds, admissions, procedure orders,
 staff and the audit trail live there. Clinical records, pharmacy and billing
 do not.
 
-This document describes the target system. The notes marked *Stage 1* and
-*Stage 2* say what exists today.
+This document describes the target system. The notes marked *Stage 1* to
+*Stage 3* say what exists today.
 
 ## Runtime
 
@@ -16,14 +16,16 @@ Browser (React + TypeScript, static files)
    |  HTTPS, session cookie + XSRF-TOKEN header
    v
 Spring Boot API (Java 25)
-   |  JDBC, pool of 5
+   |  JDBC, pool of 5, as the restricted role ward_app
    v
-PostgreSQL 18 (Flyway-managed schema)
+PostgreSQL 18 (Flyway-managed schema, migrated as the owner)
 ```
 
 In the hosted demo the static files are served from Cloudflare Pages, the API
 from a Render free web service and the database from Neon's free tier (see
-[ADR 0005](adr/0005-free-hosting-topology.md)). Locally, `compose.yaml` runs
+[ADR 0005](adr/0005-free-hosting-topology.md)). The browser only talks to the
+Pages host: `/api/*` is forwarded to Render by a Pages Function, so the session
+cookie is first-party ([ADR 0010](adr/0010-same-origin-api-and-sessions.md)). Locally, `compose.yaml` runs
 PostgreSQL and, with the `full` profile, the API image.
 
 ## Code layout
@@ -60,9 +62,11 @@ controller, fails the build. The application layer is held to the same rule as
 the domain: no Spring, no JDBC. Services are plain classes that Spring will wire
 from the outside.
 
-*Stage 2:* the `domain` and `application` layers of every feature exist, with
-in-memory test doubles of the ports in `src/test`. The JDBC adapters
-(`infrastructure`) and REST controllers (`web`) are Stage 3. How the use cases
+*Stage 2:* the `domain` and `application` layers of every feature exist.
+*Stage 3:* each port has one JDBC adapter in `infrastructure`, wired in
+`platform/wiring/CoreConfiguration`. The in-memory test doubles were removed;
+the service tests run against PostgreSQL ([ADR 0009](adr/0009-persistence-and-transactions.md)).
+REST controllers (`web`) are Stage 4. How the use cases
 work is described in [ADR 0007](adr/0007-application-core.md), and who may do
 what in [ADR 0008](adr/0008-access-model.md). Every enforced rule is listed in
 [business-rules.md](business-rules.md).
@@ -99,6 +103,22 @@ what in [ADR 0008](adr/0008-access-model.md). Every enforced rule is listed in
 (`BedAllocationLockingTest`, [ADR 0003](adr/0003-bed-allocation-locking.md)).
 *Stage 2* added the schema (`V2__hospital_core.sql`) and `SchemaConstraintsTest`,
 which writes invalid data straight to PostgreSQL and checks each refusal.
+*Stage 3* runs every service test on PostgreSQL, adds races for transfers,
+discharges and mixed workloads, real database failures mid-operation, a
+restart test and least-privilege checks. V3 makes procedure-order writes wait
+for an in-progress discharge (`FOR SHARE` in the trigger).
+
+## Time
+
+- Event times (admitted, transferred, discharged, ordered, audit) are UTC
+  instants in `timestamptz` columns, read and written as UTC. Nothing converts
+  them for storage.
+- Calendar rules ("planned discharge not in the past", "not born in the
+  future") use the hospital's date: `ward-admissions.hospital.zone`
+  (`HOSPITAL_ZONE`), default `Asia/Amman`, which is UTC+3 all year.
+- Showing times in local time is the UI's job (Stage 4) and never changes
+  stored values.
+- The server clock ticks in microseconds, PostgreSQL's precision.
 
 ## Security model
 
@@ -132,4 +152,6 @@ the password encoder, covered by `ApplicationStartupTest`.
 ## Observability
 
 Actuator health with liveness and readiness probes (only these are exposed).
+Liveness never checks the database, so an outage does not get a healthy
+process restarted; readiness includes the database.
 Logs are structured as ECS JSON when `LOG_FORMAT=ecs`.

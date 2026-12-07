@@ -1,0 +1,5 @@
+cpus,memory,mode,run,seconds_to_healthy,mem_after_start_mib,mem_after_load_mib,load_errors
+1.0,512m,aot,1,12.5,160,203,0
+1.0,512m,aot,2,5.6,168,202,0
+0.5,512m,aot,1,13.7,174,210,0
+0.5,512m,aot,2,13.5,157,214,0

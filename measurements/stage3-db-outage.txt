@@ -1,0 +1,13 @@
+before outage:               health 200 in 0.080757s | readiness 200 in 0.013234s | liveness 200 in 0.079286s
+database stopped:            health 503 in 10.078941s | readiness 503 in 10.011154s | liveness 200 in 0.004886s
+after 28 s down:             health 503 in 10.010071s | readiness 503 in 10.010334s | liveness 200 in 0.005892s
+database back +5 s:          health 200 in 0.078376s | readiness 200 in 0.006963s | liveness 200 in 0.004771s
+database back +10 s:         health 200 in 0.008312s | readiness 200 in 0.006156s | liveness 200 in 0.006385s
+database back +15 s:         health 200 in 0.008181s | readiness 200 in 0.005531s | liveness 200 in 0.004716s
+database back +20 s:         health 200 in 0.006332s | readiness 200 in 0.005386s | liveness 200 in 0.004119s
+database back +25 s:         health 200 in 0.006502s | readiness 200 in 0.004790s | liveness 200 in 0.004057s
+database back +30 s:         health 200 in 0.005983s | readiness 200 in 0.004515s | liveness 200 in 0.003580s
+api still running: true
+app connections while busy: 1
+app connections after 150 s idle: 0
+first request after idle:    health 200 in 0.016036s | readiness 200 in 0.005028s | liveness 200 in 0.003847s

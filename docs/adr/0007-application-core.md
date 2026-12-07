@@ -57,6 +57,8 @@ They also need to be testable without a web server or a database.
   adapters take the right row locks. That comes from the PostgreSQL tests
   (`BedAllocationLockingTest`, `SchemaConstraintsTest`) and, in Stage 3, from
   running the same service tests against the JDBC adapters.
+  *Update, Stage 3:* that is now done and the in-memory adapters are gone; the
+  service tests run on PostgreSQL only (ADR 9).
 - Without the bed lock, concurrent inserts can deadlock inside the exclusion
   constraint's index (`SchemaConstraintsTest` shows it). Taking the lock first
   turns that into an orderly queue, so the lock is required, not an

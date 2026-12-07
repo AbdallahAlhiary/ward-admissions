@@ -1,6 +1,6 @@
 # 4. Server-side sessions with cookie CSRF protection
 
-Status: accepted, 2026-12-07
+Status: accepted, 2026-12-07; topology and details in ADR 10
 
 ## Context
 
