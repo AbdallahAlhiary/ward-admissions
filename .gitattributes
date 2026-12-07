@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jar binary
+# The original university submission is kept byte-for-byte (CRLF line endings included).
+legacy/smart-care/src/** -text

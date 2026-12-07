@@ -1,0 +1,20 @@
+.gradle/
+build/
+out/
+*.class
+.idea/
+*.iml
+.vscode/
+.DS_Store
+node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+.env
+.env.*
+!.env.example
+# files the legacy console app writes when run from the repository root
+/*.txt
+/*.xml
+measurements/raw/
+*.tsbuildinfo
