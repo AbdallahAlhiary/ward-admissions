@@ -1,0 +1,8 @@
+**/node_modules
+**/build
+!backend/build/libs/ward-admissions.jar
+.gradle
+.git
+frontend
+measurements
+docs

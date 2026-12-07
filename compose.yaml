@@ -1,0 +1,35 @@
+# Local development database. The API runs from the IDE or `./gradlew :backend:bootRun`.
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ward_admissions
+      POSTGRES_USER: ward
+      POSTGRES_PASSWORD: ward
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ward -d ward_admissions"]
+      interval: 5s
+      retries: 10
+
+  api:
+    profiles: ["full"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/ward_admissions
+      DATABASE_USERNAME: ward
+      DATABASE_PASSWORD: ward
+      LOG_FORMAT: ecs
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
