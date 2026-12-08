@@ -9,6 +9,9 @@ export default defineConfig({
   server: {
     proxy: { "/api": api, "/actuator": api },
   },
+  preview: {
+    proxy: { "/api": api },
+  },
   test: {
     environment: "jsdom",
     setupFiles: ["src/test-setup.ts"],
