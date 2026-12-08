@@ -39,8 +39,9 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
  *       here: every use case checks them against the database (ADR 8), so no URL can be reached around them.
  *   <li>Sessions live in PostgreSQL (Spring Session JDBC). Cookie: {@code __Host-WARDSESSION}, Secure, HttpOnly,
  *       SameSite=Lax, Path=/. Idle timeout 30 minutes, absolute lifetime 12 hours.
- *   <li>CSRF: the SPA pattern. {@code XSRF-TOKEN} cookie (Secure, SameSite=Strict, readable by the page) echoed in
- *       {@code X-XSRF-TOKEN} on every request that changes something, sign-in included.
+ *   <li>CSRF: the SPA pattern. {@code __Host-XSRF-TOKEN} cookie (Secure, SameSite=Strict, readable by the page;
+ *       {@code XSRF-TOKEN} on a plain-HTTP local run) echoed in {@code X-XSRF-TOKEN} on every request that changes
+ *       something, sign-in included.
  *   <li>Errors are problem details: 401 {@code AUTHENTICATION_REQUIRED}, 403 {@code CSRF_TOKEN_INVALID} or
  *       {@code ACCESS_DENIED}.
  * </ul>
@@ -118,6 +119,8 @@ class SecurityConfiguration {
     @Bean
     CookieCsrfTokenRepository csrfTokenRepository(WardSecurityProperties properties) {
         CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        // With __Host- no other host (a sibling subdomain under a future custom domain) can plant a token cookie.
+        repository.setCookieName(properties.cookieSecure() ? "__Host-XSRF-TOKEN" : "XSRF-TOKEN");
         repository.setCookiePath("/");
         repository.setCookieCustomizer(
                 cookie -> cookie.secure(properties.cookieSecure()).sameSite("Strict"));

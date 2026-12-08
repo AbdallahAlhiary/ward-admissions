@@ -50,7 +50,7 @@ public final class SessionLogin {
         contexts.saveContext(context, request, response);
         CsrfToken fresh = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
         if (fresh != null) {
-            fresh.getToken(); // loading the deferred token writes the new XSRF-TOKEN cookie
+            fresh.getToken(); // loading the deferred token writes the new token cookie
         }
     }
 }

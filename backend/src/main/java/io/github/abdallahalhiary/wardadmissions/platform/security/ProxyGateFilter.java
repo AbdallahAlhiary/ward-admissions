@@ -31,6 +31,9 @@ public final class ProxyGateFilter extends OncePerRequestFilter {
     public static final String CLIENT_ADDRESS_HEADER = "X-Ward-Client-IP";
     static final int ORDER = Ordered.HIGHEST_PRECEDENCE + 10; // before Spring Session (MIN + 50) and Security
 
+    /** No request of this API needs more; the proxy has the same limit. */
+    static final long MAX_BODY_BYTES = 64 * 1024;
+
     private static final String CLIENT_ADDRESS_ATTRIBUTE = ProxyGateFilter.class.getName() + ".clientAddress";
     private static final Pattern IP_LITERAL = Pattern.compile("[0-9A-Fa-f:.]{2,45}");
     private static final Logger log = LoggerFactory.getLogger(ProxyGateFilter.class);
@@ -75,6 +78,16 @@ public final class ProxyGateFilter extends OncePerRequestFilter {
         boolean verified = secretDigest != null && matches(request.getHeader(SECRET_HEADER));
         if (required && !verified) {
             problems.write(request, response, HttpStatus.NOT_FOUND, "NOT_FOUND", "No such resource.", null);
+            return;
+        }
+        if (request.getContentLengthLong() > MAX_BODY_BYTES) {
+            problems.write(
+                    request,
+                    response,
+                    HttpStatus.CONTENT_TOO_LARGE,
+                    "CONTENT_TOO_LARGE",
+                    "The request body is too large.",
+                    null);
             return;
         }
         String forwarded = request.getHeader(CLIENT_ADDRESS_HEADER);

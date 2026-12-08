@@ -134,6 +134,16 @@ public final class WardAdministrationService {
         });
     }
 
+    /** The rooms of a ward, for choosing where a new bed goes. */
+    public List<Room> rooms(StaffId actorId, WardId wardId) {
+        return support.execute(actorId, actor -> {
+            wards.findWard(wardId).orElseThrow(() -> new NotFoundException("ward", wardId));
+            return wards.roomsInWard(wardId).stream()
+                    .sorted(Comparator.comparing(Room::name))
+                    .toList();
+        });
+    }
+
     /** Bed counts per ward, for any signed-in staff member. */
     public List<WardOccupancy> occupancy(StaffId actorId) {
         return support.execute(

@@ -4,7 +4,10 @@ import static io.github.abdallahalhiary.wardadmissions.platform.persistence.Rows
 import static io.github.abdallahalhiary.wardadmissions.platform.persistence.Rows.utc;
 import static io.github.abdallahalhiary.wardadmissions.platform.persistence.Rows.uuid;
 
+import io.github.abdallahalhiary.wardadmissions.audit.application.AuditEntry;
 import io.github.abdallahalhiary.wardadmissions.audit.application.AuditLog;
+import io.github.abdallahalhiary.wardadmissions.audit.application.AuditPage;
+import io.github.abdallahalhiary.wardadmissions.audit.application.AuditQuery;
 import io.github.abdallahalhiary.wardadmissions.audit.domain.AuditAction;
 import io.github.abdallahalhiary.wardadmissions.audit.domain.AuditEvent;
 import io.github.abdallahalhiary.wardadmissions.patient.domain.PatientId;
@@ -72,6 +75,61 @@ public final class JdbcAuditLog implements AuditLog {
                 .params(subjectType, subjectId)
                 .query(JdbcAuditLog::map)
                 .list();
+    }
+
+    @Override
+    public AuditPage search(AuditQuery q) {
+        StringBuilder where = new StringBuilder(" where true");
+        Map<String, Object> params = new LinkedHashMap<>();
+        if (q.action() != null) {
+            where.append(" and e.action = :action");
+            params.put("action", q.action().name());
+        }
+        if (q.actor() != null) {
+            where.append(" and e.actor_id = :actor");
+            params.put("actor", q.actor().value());
+        }
+        if (q.from() != null) {
+            where.append(" and e.occurred_at >= :from");
+            params.put("from", utc(q.from()));
+        }
+        if (q.to() != null) {
+            where.append(" and e.occurred_at < :to");
+            params.put("to", utc(q.to()));
+        }
+        long total = jdbc.sql("select count(*) from audit_event e" + where)
+                .params(params)
+                .query(Long.class)
+                .single();
+        List<AuditEntry> items = jdbc.sql("""
+                        select e.seq, e.occurred_at, e.actor_id, s.username, e.action, e.subject_type, e.subject_id,
+                               array(select key from jsonb_each_text(e.details) order by key) as detail_keys,
+                               array(select value from jsonb_each_text(e.details) order by key) as detail_values
+                          from audit_event e left join staff_member s on s.id = e.actor_id""" + where
+                        + " order by e.seq " + (q.newestFirst() ? "desc" : "asc") + " limit :limit offset :offset")
+                .params(params)
+                .param("limit", q.size())
+                .param("offset", (long) q.page() * q.size())
+                .query((rs, row) -> {
+                    String[] keys = strings(rs.getArray("detail_keys"));
+                    String[] values = strings(rs.getArray("detail_values"));
+                    Map<String, String> details = new LinkedHashMap<>();
+                    for (int i = 0; i < keys.length; i++) {
+                        details.put(keys[i], values[i]);
+                    }
+                    return new AuditEntry(
+                            rs.getLong("seq"),
+                            instant(rs, "occurred_at"),
+                            uuid(rs, "actor_id"),
+                            rs.getString("username"),
+                            AuditAction.valueOf(rs.getString("action")),
+                            rs.getString("subject_type"),
+                            rs.getString("subject_id"),
+                            details,
+                            false);
+                })
+                .list();
+        return new AuditPage(items, q.page(), q.size(), total);
     }
 
     private static AuditEvent map(ResultSet rs, int row) throws SQLException {

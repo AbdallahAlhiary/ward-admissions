@@ -92,6 +92,15 @@ public final class JdbcAdmissionRepository implements AdmissionRepository {
     }
 
     @Override
+    public List<Admission> findActiveAttendedBy(StaffId doctor) {
+        return load(
+                "select " + COLUMNS
+                        + " from admission a where a.attending_doctor_id = ? and a.status = 'ACTIVE'"
+                        + " order by a.admitted_at, a.id",
+                doctor.value());
+    }
+
+    @Override
     public long countActiveAttendedBy(StaffId doctor) {
         return jdbc.sql("select count(*) from admission where attending_doctor_id = ? and status = 'ACTIVE'")
                 .param(doctor.value())

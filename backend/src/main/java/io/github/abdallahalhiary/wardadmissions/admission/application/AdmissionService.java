@@ -6,10 +6,14 @@ import io.github.abdallahalhiary.wardadmissions.access.application.CareAccess;
 import io.github.abdallahalhiary.wardadmissions.access.domain.ClinicalAccessPolicy;
 import io.github.abdallahalhiary.wardadmissions.admission.domain.Admission;
 import io.github.abdallahalhiary.wardadmissions.admission.domain.AdmissionId;
+import io.github.abdallahalhiary.wardadmissions.admission.domain.BedStay;
 import io.github.abdallahalhiary.wardadmissions.audit.domain.AuditAction;
 import io.github.abdallahalhiary.wardadmissions.patient.application.PatientRepository;
+import io.github.abdallahalhiary.wardadmissions.patient.application.PatientSummary;
+import io.github.abdallahalhiary.wardadmissions.patient.domain.Patient;
 import io.github.abdallahalhiary.wardadmissions.procedure.application.ProcedureOrderRepository;
 import io.github.abdallahalhiary.wardadmissions.procedure.domain.ProcedureOrder;
+import io.github.abdallahalhiary.wardadmissions.shared.application.Directory;
 import io.github.abdallahalhiary.wardadmissions.shared.application.IdempotencyKey;
 import io.github.abdallahalhiary.wardadmissions.shared.application.UseCaseSupport;
 import io.github.abdallahalhiary.wardadmissions.shared.domain.BusinessRule;
@@ -234,6 +238,83 @@ public final class AdmissionService {
                 return discharged.id().value();
             });
         });
+    }
+
+    /**
+     * One admission in full. Allowed to whoever may see the patient's record (ADR 8); each successful read is written
+     * to the audit trail as a view of that patient's record.
+     */
+    public AdmissionDetails details(StaffId actorId, AdmissionId admissionId) {
+        return support.execute(actorId, actor -> {
+            Admission admission =
+                    admissions.findById(admissionId).orElseThrow(() -> new NotFoundException("admission", admissionId));
+            access.requirePatientRecord(actor, admission.patientId(), "view patient record");
+            Patient patient = patients.findById(admission.patientId()).orElseThrow();
+            List<ProcedureOrder> procedures = orders.findByAdmission(admissionId);
+            support.audit(
+                    actor,
+                    AuditAction.PATIENT_RECORD_VIEWED,
+                    "admission",
+                    admissionId,
+                    admission.patientId(),
+                    Map.of());
+            return new AdmissionDetails(
+                    admission, PatientSummary.of(patient), procedures, labels(List.of(admission), procedures));
+        });
+    }
+
+    /**
+     * The active admissions a clinician works with: patients on their wards and patients they attend anywhere,
+     * optionally only those on one ward. Administrators have no such list (they see bed counts, not patients).
+     */
+    public List<AdmissionSummary> activeForMe(StaffId actorId, WardId onlyWard) {
+        return support.execute(actorId, actor -> {
+            requireRole(actor, s -> s.active() && s.role().isClinical(), "list patients");
+            Map<AdmissionId, Admission> found = new LinkedHashMap<>();
+            actor.wards().forEach(w -> admissions.findActiveInWard(w).forEach(a -> found.put(a.id(), a)));
+            if (actor.isActiveDoctor()) {
+                admissions.findActiveAttendedBy(actor.id()).forEach(a -> found.put(a.id(), a));
+            }
+            List<Admission> visible = found.values().stream()
+                    .filter(a -> onlyWard == null || onlyWard.equals(a.currentWard()))
+                    .filter(a -> access.canViewPatientRecord(actor, a.patientId()))
+                    .sorted(java.util.Comparator.comparing(Admission::admittedAt))
+                    .toList();
+            Directory.Labels labels = labels(visible, List.of());
+            return visible.stream()
+                    .map(a -> new AdmissionSummary(
+                            a,
+                            PatientSummary.of(patients.findById(a.patientId()).orElseThrow()),
+                            labels))
+                    .toList();
+        });
+    }
+
+    private Directory.Labels labels(List<Admission> list, List<ProcedureOrder> procedures) {
+        List<StaffId> people = new java.util.ArrayList<>();
+        list.forEach(a -> {
+            people.add(a.attendingDoctorId());
+            people.add(a.admittedBy());
+            if (a.discharge() != null) {
+                people.add(a.discharge().by());
+            }
+        });
+        procedures.forEach(o -> {
+            people.add(o.orderedBy());
+            people.add(o.closedBy());
+        });
+        return support.directory()
+                .labels(
+                        list.stream()
+                                .flatMap(a -> a.stays().stream())
+                                .map(BedStay::wardId)
+                                .toList(),
+                        list.stream()
+                                .flatMap(a -> a.stays().stream())
+                                .map(BedStay::bedId)
+                                .toList(),
+                        people,
+                        procedures.stream().map(ProcedureOrder::code).toList());
     }
 
     /**

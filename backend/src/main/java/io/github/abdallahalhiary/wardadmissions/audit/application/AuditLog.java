@@ -17,4 +17,7 @@ public interface AuditLog {
 
     /** Every event about one subject, oldest first. */
     List<AuditEvent> forSubject(String subjectType, String subjectId);
+
+    /** One page of events matching the query, unredacted; {@link AuditService} decides what a reader may see. */
+    AuditPage search(AuditQuery query);
 }

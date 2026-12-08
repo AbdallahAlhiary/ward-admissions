@@ -28,6 +28,8 @@ public interface AdmissionRepository {
 
     long countActiveAttendedBy(StaffId doctor);
 
+    List<Admission> findActiveAttendedBy(StaffId doctor);
+
     void insert(Admission admission);
 
     /** Stores the change if the stored version still equals {@code admission.version()}; returns it with version + 1. */

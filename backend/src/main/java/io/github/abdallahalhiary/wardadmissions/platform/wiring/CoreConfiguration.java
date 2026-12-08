@@ -4,6 +4,7 @@ import io.github.abdallahalhiary.wardadmissions.admission.application.AdmissionR
 import io.github.abdallahalhiary.wardadmissions.admission.application.AdmissionService;
 import io.github.abdallahalhiary.wardadmissions.admission.infrastructure.JdbcAdmissionRepository;
 import io.github.abdallahalhiary.wardadmissions.audit.application.AuditLog;
+import io.github.abdallahalhiary.wardadmissions.audit.application.AuditService;
 import io.github.abdallahalhiary.wardadmissions.audit.infrastructure.JdbcAuditLog;
 import io.github.abdallahalhiary.wardadmissions.auth.application.AuthenticationService;
 import io.github.abdallahalhiary.wardadmissions.auth.application.CredentialPorts;
@@ -26,8 +27,11 @@ import io.github.abdallahalhiary.wardadmissions.procedure.application.ProcedureO
 import io.github.abdallahalhiary.wardadmissions.procedure.application.ProcedureService;
 import io.github.abdallahalhiary.wardadmissions.procedure.infrastructure.JdbcProcedureCatalog;
 import io.github.abdallahalhiary.wardadmissions.procedure.infrastructure.JdbcProcedureOrderRepository;
+import io.github.abdallahalhiary.wardadmissions.report.application.ReportService;
+import io.github.abdallahalhiary.wardadmissions.report.infrastructure.JdbcReportQueries;
 import io.github.abdallahalhiary.wardadmissions.shared.application.TransactionRunner;
 import io.github.abdallahalhiary.wardadmissions.shared.application.UseCaseSupport;
+import io.github.abdallahalhiary.wardadmissions.shared.infrastructure.JdbcDirectory;
 import io.github.abdallahalhiary.wardadmissions.shared.infrastructure.JdbcIdempotencyStore;
 import io.github.abdallahalhiary.wardadmissions.staff.application.StaffAdministrationService;
 import io.github.abdallahalhiary.wardadmissions.staff.application.StaffRepository;
@@ -106,8 +110,9 @@ public class CoreConfiguration {
             TransactionRunner transactions,
             StaffRepository staff,
             AuditLog audit,
-            JdbcIdempotencyStore idempotency) {
-        return new UseCaseSupport(clock, transactions, staff, audit, idempotency);
+            JdbcIdempotencyStore idempotency,
+            JdbcClient jdbc) {
+        return new UseCaseSupport(clock, transactions, staff, audit, idempotency, new JdbcDirectory(jdbc));
     }
 
     @Bean
@@ -134,6 +139,16 @@ public class CoreConfiguration {
     WardAdministrationService wardAdministrationService(
             UseCaseSupport support, WardRepository wards, AdmissionRepository admissions, PatientRepository patients) {
         return new WardAdministrationService(support, wards, admissions, patients);
+    }
+
+    @Bean
+    ReportService reportService(UseCaseSupport support, JdbcClient jdbc) {
+        return new ReportService(support, new JdbcReportQueries(jdbc));
+    }
+
+    @Bean
+    AuditService auditService(UseCaseSupport support, AuditLog audit) {
+        return new AuditService(support, audit);
     }
 
     @Bean

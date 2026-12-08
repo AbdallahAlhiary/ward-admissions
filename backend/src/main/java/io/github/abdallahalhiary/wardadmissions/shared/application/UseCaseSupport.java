@@ -30,18 +30,25 @@ public final class UseCaseSupport {
     private final StaffRepository staff;
     private final AuditLog audit;
     private final Idempotency idempotency;
+    private final Directory directory;
 
     public UseCaseSupport(
             Clock clock,
             TransactionRunner transactions,
             StaffRepository staff,
             AuditLog audit,
-            IdempotencyStore idempotencyStore) {
+            IdempotencyStore idempotencyStore,
+            Directory directory) {
         this.clock = clock;
         this.transactions = transactions;
         this.staff = staff;
         this.audit = audit;
         this.idempotency = new Idempotency(idempotencyStore);
+        this.directory = directory;
+    }
+
+    public Directory directory() {
+        return directory;
     }
 
     public <T> T execute(StaffId actorId, Function<StaffMember, T> work) {

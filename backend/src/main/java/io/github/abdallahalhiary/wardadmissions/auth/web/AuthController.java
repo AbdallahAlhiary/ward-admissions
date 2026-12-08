@@ -36,7 +36,7 @@ class AuthController {
         this.sessions = sessions;
     }
 
-    /** Issues the {@code XSRF-TOKEN} cookie. The app calls this once before signing in. */
+    /** Issues the CSRF token cookie. The app calls this once before signing in. */
     @GetMapping("/csrf")
     ResponseEntity<Void> csrf(CsrfToken token) {
         token.getToken();

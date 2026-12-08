@@ -6,6 +6,7 @@ import io.github.abdallahalhiary.wardadmissions.access.application.CareAccess;
 import io.github.abdallahalhiary.wardadmissions.access.domain.ClinicalAccessPolicy;
 import io.github.abdallahalhiary.wardadmissions.admission.application.AdmissionRepository;
 import io.github.abdallahalhiary.wardadmissions.admission.domain.Admission;
+import io.github.abdallahalhiary.wardadmissions.admission.domain.BedStay;
 import io.github.abdallahalhiary.wardadmissions.audit.domain.AuditAction;
 import io.github.abdallahalhiary.wardadmissions.patient.domain.HospitalNumber;
 import io.github.abdallahalhiary.wardadmissions.patient.domain.NameKey;
@@ -15,6 +16,7 @@ import io.github.abdallahalhiary.wardadmissions.patient.domain.PatientId;
 import io.github.abdallahalhiary.wardadmissions.patient.domain.Sex;
 import io.github.abdallahalhiary.wardadmissions.procedure.application.ProcedureOrderRepository;
 import io.github.abdallahalhiary.wardadmissions.procedure.domain.ProcedureOrder;
+import io.github.abdallahalhiary.wardadmissions.shared.application.Directory;
 import io.github.abdallahalhiary.wardadmissions.shared.application.IdempotencyKey;
 import io.github.abdallahalhiary.wardadmissions.shared.application.UseCaseSupport;
 import io.github.abdallahalhiary.wardadmissions.shared.domain.BusinessRule;
@@ -159,8 +161,45 @@ public final class PatientService {
             history.forEach(a -> procedures.addAll(orders.findByAdmission(a.id())));
             procedures.sort(Comparator.comparing(ProcedureOrder::orderedAt));
             support.audit(actor, AuditAction.PATIENT_RECORD_VIEWED, "patient", patientId, patientId, Map.of());
-            return new PatientRecord(patient, history, procedures);
+            return new PatientRecord(patient, history, procedures, labelsFor(history, procedures));
         });
+    }
+
+    /** Demographics of one patient, as search shows them: for registering and admitting, not the clinical record. */
+    public PatientSummary summary(StaffId actorId, PatientId patientId) {
+        return support.execute(actorId, actor -> {
+            requireRole(actor, ClinicalAccessPolicy::canRegisterAndSearchPatients, "search patients");
+            return patients.findById(patientId)
+                    .map(PatientSummary::of)
+                    .orElseThrow(() -> new NotFoundException("patient", patientId));
+        });
+    }
+
+    private Directory.Labels labelsFor(List<Admission> history, List<ProcedureOrder> procedures) {
+        List<StaffId> staff = new ArrayList<>();
+        history.forEach(a -> {
+            staff.add(a.attendingDoctorId());
+            staff.add(a.admittedBy());
+            if (a.discharge() != null) {
+                staff.add(a.discharge().by());
+            }
+        });
+        procedures.forEach(o -> {
+            staff.add(o.orderedBy());
+            staff.add(o.closedBy());
+        });
+        return support.directory()
+                .labels(
+                        history.stream()
+                                .flatMap(a -> a.stays().stream())
+                                .map(BedStay::wardId)
+                                .toList(),
+                        history.stream()
+                                .flatMap(a -> a.stays().stream())
+                                .map(BedStay::bedId)
+                                .toList(),
+                        staff,
+                        procedures.stream().map(ProcedureOrder::code).toList());
     }
 
     private PatientDetails details(String givenName, String familyName, LocalDate dateOfBirth, Sex sex, String phone) {

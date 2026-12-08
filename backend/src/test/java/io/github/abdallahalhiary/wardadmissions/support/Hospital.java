@@ -37,6 +37,7 @@ import io.github.abdallahalhiary.wardadmissions.shared.application.IdempotencyKe
 import io.github.abdallahalhiary.wardadmissions.shared.application.IdempotencyStore;
 import io.github.abdallahalhiary.wardadmissions.shared.application.TransactionRunner;
 import io.github.abdallahalhiary.wardadmissions.shared.application.UseCaseSupport;
+import io.github.abdallahalhiary.wardadmissions.shared.infrastructure.JdbcDirectory;
 import io.github.abdallahalhiary.wardadmissions.shared.infrastructure.JdbcIdempotencyStore;
 import io.github.abdallahalhiary.wardadmissions.staff.application.StaffAdministrationService;
 import io.github.abdallahalhiary.wardadmissions.staff.application.StaffRepository;
@@ -141,7 +142,7 @@ public final class Hospital {
         IdempotencyStore idempotency =
                 faults.wrap(IdempotencyStore.class, new JdbcIdempotencyStore(jdbc), "idempotency");
 
-        support = new UseCaseSupport(clock, transactions, staffRepo, auditLog, idempotency);
+        support = new UseCaseSupport(clock, transactions, staffRepo, auditLog, idempotency, new JdbcDirectory(jdbc));
         patients = new PatientService(support, patientRepo, admissionRepo, orderRepo);
         admissions = new AdmissionService(support, admissionRepo, patientRepo, wardRepo, staffRepo, orderRepo);
         wards = new WardAdministrationService(support, wardRepo, admissionRepo, patientRepo);

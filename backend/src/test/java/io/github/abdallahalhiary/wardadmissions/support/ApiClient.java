@@ -62,6 +62,11 @@ public final class ApiClient {
         return cookies;
     }
 
+    /** The CSRF cookie's value, as the app's JavaScript reads it. */
+    public String csrfToken() {
+        return cookies.getOrDefault("__Host-XSRF-TOKEN", cookies.get("XSRF-TOKEN"));
+    }
+
     public String cookie(String name) {
         return cookies.get(name);
     }
@@ -129,8 +134,8 @@ public final class ApiClient {
                                     .map(e -> e.getKey() + "=" + e.getValue())
                                     .toList()));
         }
-        if (sendCsrf && cookies.containsKey("XSRF-TOKEN")) {
-            request.header("X-XSRF-TOKEN", cookies.get("XSRF-TOKEN"));
+        if (sendCsrf && csrfToken() != null) {
+            request.header("X-XSRF-TOKEN", csrfToken());
         }
         for (int i = 0; i + 1 < headers.length; i += 2) {
             request.header(headers[i], headers[i + 1]);
