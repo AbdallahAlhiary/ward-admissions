@@ -10,6 +10,13 @@ import io.github.abdallahalhiary.wardadmissions.audit.application.AuditLog;
 import io.github.abdallahalhiary.wardadmissions.audit.domain.AuditAction;
 import io.github.abdallahalhiary.wardadmissions.audit.domain.AuditEvent;
 import io.github.abdallahalhiary.wardadmissions.audit.infrastructure.JdbcAuditLog;
+import io.github.abdallahalhiary.wardadmissions.auth.application.AuthenticationService;
+import io.github.abdallahalhiary.wardadmissions.auth.application.CredentialPorts;
+import io.github.abdallahalhiary.wardadmissions.auth.application.LoginLimits;
+import io.github.abdallahalhiary.wardadmissions.auth.application.PasswordHasher;
+import io.github.abdallahalhiary.wardadmissions.auth.infrastructure.JdbcCredentialStore;
+import io.github.abdallahalhiary.wardadmissions.auth.infrastructure.JdbcLoginThrottle;
+import io.github.abdallahalhiary.wardadmissions.auth.infrastructure.JdbcSessionTerminator;
 import io.github.abdallahalhiary.wardadmissions.patient.application.PatientRepository;
 import io.github.abdallahalhiary.wardadmissions.patient.application.PatientService;
 import io.github.abdallahalhiary.wardadmissions.patient.application.RegisterPatient;
@@ -17,6 +24,7 @@ import io.github.abdallahalhiary.wardadmissions.patient.domain.PatientId;
 import io.github.abdallahalhiary.wardadmissions.patient.domain.Sex;
 import io.github.abdallahalhiary.wardadmissions.patient.infrastructure.JdbcPatientRepository;
 import io.github.abdallahalhiary.wardadmissions.platform.persistence.SpringTransactionRunner;
+import io.github.abdallahalhiary.wardadmissions.platform.security.BcryptPasswordHasher;
 import io.github.abdallahalhiary.wardadmissions.procedure.application.ProcedureCatalog;
 import io.github.abdallahalhiary.wardadmissions.procedure.application.ProcedureCatalogService;
 import io.github.abdallahalhiary.wardadmissions.procedure.application.ProcedureOrderRepository;
@@ -54,6 +62,7 @@ import java.util.function.Supplier;
 import javax.sql.DataSource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 
 /**
  * A small fictional hospital wired from the real services over the real PostgreSQL adapters: two wards (MED with 4
@@ -62,6 +71,10 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
  * fixture), connected as the least-privilege application role.
  */
 public final class Hospital {
+
+    /** One hasher for all fixtures: creating it hashes a random secret, which is deliberately slow. */
+    public static final PasswordHasher HASHER =
+            new BcryptPasswordHasher(PasswordEncoderFactories.createDelegatingPasswordEncoder());
 
     public static final Instant START = Instant.parse("2026-03-02T07:30:00Z"); // 10:30 in Amman
 
@@ -86,6 +99,8 @@ public final class Hospital {
     public final StaffAdministrationService staffAdmin;
     public final ProcedureCatalogService catalog;
     public final ProcedureService procedures;
+    public final AuthenticationService auth;
+    public final CredentialPorts credentialPorts;
 
     public final StaffId admin;
     public final StaffId drHaddad;
@@ -130,7 +145,17 @@ public final class Hospital {
         patients = new PatientService(support, patientRepo, admissionRepo, orderRepo);
         admissions = new AdmissionService(support, admissionRepo, patientRepo, wardRepo, staffRepo, orderRepo);
         wards = new WardAdministrationService(support, wardRepo, admissionRepo, patientRepo);
-        staffAdmin = new StaffAdministrationService(support, staffRepo, wardRepo, admissionRepo);
+        credentialPorts = new CredentialPorts(
+                new JdbcCredentialStore(jdbc), HASHER, new JdbcSessionTerminator(jdbc), new JdbcLoginThrottle(jdbc));
+        auth = new AuthenticationService(
+                support,
+                credentialPorts.credentials(),
+                credentialPorts.hasher(),
+                credentialPorts.throttle(),
+                credentialPorts.sessions(),
+                LoginLimits.DEFAULT,
+                wardRepo);
+        staffAdmin = new StaffAdministrationService(support, staffRepo, wardRepo, admissionRepo, credentialPorts);
         catalog = new ProcedureCatalogService(support, catalogRepo);
         procedures = new ProcedureService(support, orderRepo, catalogRepo, admissionRepo, patientRepo, wardRepo);
 

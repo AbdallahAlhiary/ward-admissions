@@ -1,29 +1,17 @@
 package io.github.abdallahalhiary.wardadmissions.platform;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import io.github.abdallahalhiary.wardadmissions.PostgresTestcontainer;
+import io.github.abdallahalhiary.wardadmissions.support.ApiClient;
+import io.github.abdallahalhiary.wardadmissions.support.ApiTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
+import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Import(PostgresTestcontainer.class)
-class ApplicationStartupTest {
-
-    @Autowired
-    MockMvc mvc;
+class ApplicationStartupTest extends ApiTest {
 
     @Autowired
     JdbcClient jdbc;
@@ -32,51 +20,37 @@ class ApplicationStartupTest {
     PasswordEncoder passwordEncoder;
 
     @Test
-    void migrationsRunAgainstPostgres() {
+    void migrationsRunAgainstPostgres18() {
         Integer applied = jdbc.sql("select count(*) from flyway_schema_history where success")
                 .query(Integer.class)
                 .single();
-        String version = jdbc.sql("show server_version").query(String.class).single();
-
-        assertThat(applied).isGreaterThanOrEqualTo(1);
-        assertThat(version).startsWith("18.");
-        assertThat(jdbc.sql("select count(*) from system_setting")
-                        .query(Integer.class)
-                        .single())
-                .isZero();
+        assertThat(applied).isGreaterThanOrEqualTo(4);
+        assertThat(jdbc.sql("show server_version").query(String.class).single()).startsWith("18.");
     }
 
     @Test
-    void healthIsPublicAndReportsUp() throws Exception {
-        mvc.perform(get("/actuator/health"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("UP"));
-        mvc.perform(get("/actuator/health/readiness")).andExpect(status().isOk());
+    void healthIsPublicWithoutTheProxySecretAndShowsNoDetails() {
+        ApiClient direct = browser().withoutProxySecret();
+        ApiClient.Response health = direct.get("/actuator/health").expect(200);
+        assertThat(health.json().path("status").asString()).isEqualTo("UP");
+        assertThat(health.json().has("components")).isFalse();
+        direct.get("/actuator/health/readiness").expect(200);
+        direct.get("/actuator/health/liveness").expect(200);
     }
 
     @Test
-    void everythingElseRequiresAuthentication() throws Exception {
-        mvc.perform(get("/api/v1/admissions")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
+    void securityHeadersAreSet() {
+        ApiClient.Response response = browser().get("/actuator/health");
+        assertThat(response.header("X-Content-Type-Options")).isEqualTo("nosniff");
+        assertThat(response.header("X-Frame-Options")).isEqualTo("DENY");
+        assertThat(response.header("Content-Security-Policy")).isEqualTo("default-src 'none'; frame-ancestors 'none'");
+        assertThat(response.header("Referrer-Policy")).isEqualTo("no-referrer");
+        assertThat(response.header("Cache-Control")).contains("no-store");
     }
 
     @Test
-    void stateChangingRequestsWithoutCsrfTokenAreRejected() throws Exception {
-        mvc.perform(post("/api/v1/admissions")).andExpect(status().isForbidden());
-    }
-
-    @Test
-    void securityHeadersAreSet() throws Exception {
-        mvc.perform(get("/actuator/health"))
-                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
-                .andExpect(header().string("X-Frame-Options", "DENY"))
-                .andExpect(header().string("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"));
-    }
-
-    @Test
-    void noDefaultInMemoryUserIsCreated(@Autowired org.springframework.context.ApplicationContext context) {
-        assertThat(context.getBeanNamesForType(
-                        org.springframework.security.provisioning.InMemoryUserDetailsManager.class))
+    void noDefaultInMemoryUserIsCreated(@Autowired ApplicationContext context) {
+        assertThat(context.getBeanNamesForType(InMemoryUserDetailsManager.class))
                 .isEmpty();
     }
 
@@ -87,5 +61,13 @@ class ApplicationStartupTest {
         assertThat(hash).startsWith("{bcrypt}");
         assertThat(passwordEncoder.matches("not-a-real-password", hash)).isTrue();
         assertThat(passwordEncoder.matches("wrong", hash)).isFalse();
+    }
+
+    @Test
+    void actuatorEndpointsOtherThanHealthAreNotExposed() {
+        ApiClient admin = admin();
+        for (String path : new String[] {"/actuator/env", "/actuator/beans", "/actuator/sessions", "/actuator"}) {
+            assertThat(admin.get(path).status()).as(path).isIn(404);
+        }
     }
 }

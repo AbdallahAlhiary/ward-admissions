@@ -5,3 +5,16 @@ spring:
     url: jdbc:postgresql://localhost:5432/ward_admissions
     username: ward
     password: ward
+server:
+  servlet:
+    session:
+      cookie:
+        name: WARDSESSION    # plain HTTP on localhost cannot hold a __Host- (Secure) cookie
+        secure: false
+
+ward-admissions:
+  security:
+    cookie-secure: false
+    proxy:
+      # The Vite dev server proxies /api to this process without a secret. Never off anywhere else.
+      required: false

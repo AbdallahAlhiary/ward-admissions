@@ -53,6 +53,11 @@ public final class UseCaseSupport {
         }
     }
 
+    /** A transaction without an acting staff member: sign-in, before anyone is known. */
+    public <T> T inTransaction(java.util.function.Supplier<T> work) {
+        return transactions.inTransaction(work);
+    }
+
     public Instant now() {
         return clock.instant();
     }
@@ -73,6 +78,17 @@ public final class UseCaseSupport {
             PatientId patientId,
             Map<String, String> details) {
         audit.append(AuditEvent.of(now(), actor.id(), action, subjectType, subjectId, patientId, details));
+    }
+
+    /** For events whose actor is not a loaded staff member: failed sign-ins use {@link StaffId#ANONYMOUS}. */
+    public void audit(
+            StaffId actorId,
+            AuditAction action,
+            String subjectType,
+            Object subjectId,
+            PatientId patientId,
+            Map<String, String> details) {
+        audit.append(AuditEvent.of(now(), actorId, action, subjectType, subjectId, patientId, details));
     }
 
     private StaffMember actingStaff(StaffId actorId) {

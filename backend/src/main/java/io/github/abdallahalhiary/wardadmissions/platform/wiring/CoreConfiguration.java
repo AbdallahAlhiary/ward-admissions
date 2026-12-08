@@ -5,6 +5,16 @@ import io.github.abdallahalhiary.wardadmissions.admission.application.AdmissionS
 import io.github.abdallahalhiary.wardadmissions.admission.infrastructure.JdbcAdmissionRepository;
 import io.github.abdallahalhiary.wardadmissions.audit.application.AuditLog;
 import io.github.abdallahalhiary.wardadmissions.audit.infrastructure.JdbcAuditLog;
+import io.github.abdallahalhiary.wardadmissions.auth.application.AuthenticationService;
+import io.github.abdallahalhiary.wardadmissions.auth.application.CredentialPorts;
+import io.github.abdallahalhiary.wardadmissions.auth.application.CredentialStore;
+import io.github.abdallahalhiary.wardadmissions.auth.application.LoginLimits;
+import io.github.abdallahalhiary.wardadmissions.auth.application.LoginThrottle;
+import io.github.abdallahalhiary.wardadmissions.auth.application.PasswordHasher;
+import io.github.abdallahalhiary.wardadmissions.auth.application.SessionTerminator;
+import io.github.abdallahalhiary.wardadmissions.auth.infrastructure.JdbcCredentialStore;
+import io.github.abdallahalhiary.wardadmissions.auth.infrastructure.JdbcLoginThrottle;
+import io.github.abdallahalhiary.wardadmissions.auth.infrastructure.JdbcSessionTerminator;
 import io.github.abdallahalhiary.wardadmissions.patient.application.PatientRepository;
 import io.github.abdallahalhiary.wardadmissions.patient.application.PatientService;
 import io.github.abdallahalhiary.wardadmissions.patient.infrastructure.JdbcPatientRepository;
@@ -127,9 +137,46 @@ public class CoreConfiguration {
     }
 
     @Bean
+    CredentialStore credentialStore(JdbcClient jdbc) {
+        return new JdbcCredentialStore(jdbc);
+    }
+
+    @Bean
+    LoginThrottle loginThrottle(JdbcClient jdbc) {
+        return new JdbcLoginThrottle(jdbc);
+    }
+
+    @Bean
+    SessionTerminator sessionTerminator(JdbcClient jdbc) {
+        return new JdbcSessionTerminator(jdbc);
+    }
+
+    @Bean
+    CredentialPorts credentialPorts(
+            CredentialStore credentials, PasswordHasher hasher, SessionTerminator sessions, LoginThrottle throttle) {
+        return new CredentialPorts(credentials, hasher, sessions, throttle);
+    }
+
+    @Bean
+    AuthenticationService authenticationService(UseCaseSupport support, CredentialPorts ports, WardRepository wards) {
+        return new AuthenticationService(
+                support,
+                ports.credentials(),
+                ports.hasher(),
+                ports.throttle(),
+                ports.sessions(),
+                LoginLimits.DEFAULT,
+                wards);
+    }
+
+    @Bean
     StaffAdministrationService staffAdministrationService(
-            UseCaseSupport support, StaffRepository staff, WardRepository wards, AdmissionRepository admissions) {
-        return new StaffAdministrationService(support, staff, wards, admissions);
+            UseCaseSupport support,
+            StaffRepository staff,
+            WardRepository wards,
+            AdmissionRepository admissions,
+            CredentialPorts ports) {
+        return new StaffAdministrationService(support, staff, wards, admissions, ports);
     }
 
     @Bean

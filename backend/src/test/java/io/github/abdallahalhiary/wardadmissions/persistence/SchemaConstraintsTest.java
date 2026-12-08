@@ -75,7 +75,8 @@ class SchemaConstraintsTest {
             s.execute("set session_replication_role = replica"); // skip triggers while clearing, incl. audit
             s.execute("""
                     truncate procedure_order, bed_stay, admission, patient, bed, room, staff_ward, ward,
-                             staff_member, procedure_type, idempotency_record, audit_event""");
+                             staff_credential, staff_member, procedure_type, idempotency_record, audit_event,
+                             spring_session_attributes, spring_session, login_throttle""");
             s.execute("set session_replication_role = origin");
         }
         doctor = UUID.randomUUID();

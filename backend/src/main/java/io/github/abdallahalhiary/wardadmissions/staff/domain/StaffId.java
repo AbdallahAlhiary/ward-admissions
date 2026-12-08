@@ -4,6 +4,10 @@ import java.util.Objects;
 import java.util.UUID;
 
 public record StaffId(UUID value) {
+
+    /** The actor of audit events that no signed-in staff member caused, such as a failed sign-in. */
+    public static final StaffId ANONYMOUS = new StaffId(new UUID(0, 0));
+
     public StaffId {
         Objects.requireNonNull(value, "value");
     }

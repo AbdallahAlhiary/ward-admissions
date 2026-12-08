@@ -33,6 +33,8 @@ class DatabasePrivilegesTest {
                 "delete from admission",
                 "delete from bed_stay",
                 "delete from procedure_order",
+                "delete from staff_credential",
+                "delete from staff_member",
                 "drop table patient",
                 "alter table patient add column note text",
                 "create table scratch (x int)",
@@ -60,14 +62,20 @@ class DatabasePrivilegesTest {
     }
 
     @Test
-    void onlyAssignmentsAndExpiredIdempotencyKeysCanBeDeleted() {
+    void onlyAssignmentsSessionsAndShortLivedKeysCanBeDeleted() {
         List<String> deletable =
                 h.database.ownerJdbc().sql("""
                         select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
                          where n.nspname = 'public' and c.relkind = 'r'
                            and has_table_privilege('ward_app', c.oid, 'DELETE')
                          order by 1""").query(String.class).list();
-        assertThat(deletable).containsExactly("idempotency_record", "staff_ward");
+        assertThat(deletable)
+                .containsExactly(
+                        "idempotency_record",
+                        "login_throttle",
+                        "spring_session",
+                        "spring_session_attributes",
+                        "staff_ward");
     }
 
     @Test

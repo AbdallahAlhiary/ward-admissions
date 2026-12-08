@@ -35,6 +35,9 @@ public final class TestDatabase {
     public static final String SESSION_SETTINGS = "set lock_timeout = '5s'; set statement_timeout = '15s'; "
             + "set idle_in_transaction_session_timeout = '30s'; set timezone = 'UTC'";
 
+    /** What the test "proxy" sends; the API refuses requests without it, as in production. */
+    public static final String PROXY_SECRET = "test-proxy-secret-" + UUID.randomUUID();
+
     private static TestDatabase instance;
 
     public final PostgreSQLContainer container;
@@ -79,11 +82,18 @@ public final class TestDatabase {
     /** Properties that point a Spring Boot application at this database: pool as the app role, Flyway as owner. */
     public java.util.Map<String, Object> springProperties() {
         return java.util.Map.of(
-                "spring.datasource.url", container.getJdbcUrl(),
-                "spring.datasource.username", APP_USER,
-                "spring.datasource.password", APP_PASSWORD,
-                "spring.flyway.user", container.getUsername(),
-                "spring.flyway.password", container.getPassword());
+                "spring.datasource.url",
+                container.getJdbcUrl(),
+                "spring.datasource.username",
+                APP_USER,
+                "spring.datasource.password",
+                APP_PASSWORD,
+                "spring.flyway.user",
+                container.getUsername(),
+                "spring.flyway.password",
+                container.getPassword(),
+                "ward-admissions.security.proxy.shared-secret",
+                PROXY_SECRET);
     }
 
     public DataSource appDataSource() {
@@ -95,7 +105,8 @@ public final class TestDatabase {
         ownerJdbc.sql("""
                         set session_replication_role = replica;
                         truncate procedure_order, bed_stay, admission, patient, bed, room, staff_ward, ward,
-                                 staff_member, procedure_type, idempotency_record, audit_event restart identity;
+                                 staff_credential, staff_member, procedure_type, idempotency_record, audit_event,
+                                 login_throttle, spring_session, spring_session_attributes restart identity;
                         alter sequence hospital_number_seq restart;
                         set session_replication_role = origin""").update();
     }

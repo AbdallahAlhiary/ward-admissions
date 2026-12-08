@@ -20,25 +20,31 @@ import io.github.abdallahalhiary.wardadmissions.ward.domain.BedId;
 import io.github.abdallahalhiary.wardadmissions.ward.domain.WardId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
  * Admissions are stored as one {@code admission} row plus one {@code bed_stay} row per bed, numbered from 1. Loading
- * reads the admission rows first and then all their stays in a single query, so a list of admissions costs two
- * statements however long it is.
+ * reads each admission and its stays in one statement (the stays as arrays), so a read without a lock still sees
+ * one consistent snapshot. With two statements, a transfer or discharge committing between them produced an
+ * admission whose status disagreed with its stays (found by the mixed-workload race test in Stage 4).
  */
 public final class JdbcAdmissionRepository implements AdmissionRepository {
 
     private static final String COLUMNS = """
             a.id, a.patient_id, a.attending_doctor_id, a.admitted_by, a.reason, a.admitted_at,
             a.expected_discharge_date, a.status, a.discharged_at, a.discharge_disposition, a.discharge_note,
-            a.discharged_by, a.version""";
+            a.discharged_by, a.version,
+            array(select s1.bed_id from bed_stay s1 where s1.admission_id = a.id order by s1.seq) as stay_beds,
+            array(select s1.ward_id from bed_stay s1 where s1.admission_id = a.id order by s1.seq) as stay_wards,
+            array(select s1.started_at from bed_stay s1 where s1.admission_id = a.id order by s1.seq) as stay_starts,
+            array(select s1.ended_at from bed_stay s1 where s1.admission_id = a.id order by s1.seq) as stay_ends,
+            array(select s1.transfer_reason from bed_stay s1 where s1.admission_id = a.id order by s1.seq)
+                as stay_reasons""";
 
     private final JdbcClient jdbc;
 
@@ -200,29 +206,8 @@ public final class JdbcAdmissionRepository implements AdmissionRepository {
     }
 
     private List<Admission> load(String sql, Object... params) {
-        List<Row> rows = jdbc.sql(sql)
-                .params(params)
-                .query(JdbcAdmissionRepository::mapRow)
-                .list();
-        if (rows.isEmpty()) {
-            return List.of();
-        }
-        UUID[] ids = rows.stream().map(r -> r.id).toArray(UUID[]::new);
-        Map<UUID, List<BedStay>> stays = new HashMap<>();
-        jdbc.sql("""
-                        select admission_id, bed_id, ward_id, started_at, ended_at, transfer_reason
-                          from bed_stay where admission_id = any (?::uuid[])
-                         order by admission_id, seq""").param(ids).query(rs -> {
-            stays.computeIfAbsent(uuid(rs, "admission_id"), k -> new ArrayList<>())
-                    .add(new BedStay(
-                            new BedId(uuid(rs, "bed_id")),
-                            new WardId(uuid(rs, "ward_id")),
-                            instant(rs, "started_at"),
-                            instant(rs, "ended_at"),
-                            rs.getString("transfer_reason")));
-        });
-        return rows.stream()
-                .map(r -> r.toAdmission(stays.getOrDefault(r.id, List.of())))
+        return jdbc.sql(sql).params(params).query(JdbcAdmissionRepository::mapRow).list().stream()
+                .map(Row::toAdmission)
                 .toList();
     }
 
@@ -261,7 +246,38 @@ public final class JdbcAdmissionRepository implements AdmissionRepository {
                 date(rs, "expected_discharge_date"),
                 AdmissionStatus.valueOf(rs.getString("status")),
                 discharge,
-                rs.getLong("version"));
+                rs.getLong("version"),
+                stays(rs));
+    }
+
+    private static List<BedStay> stays(ResultSet rs) throws SQLException {
+        List<UUID> beds = elements(rs, "stay_beds", UUID.class);
+        List<UUID> wards = elements(rs, "stay_wards", UUID.class);
+        List<OffsetDateTime> starts = elements(rs, "stay_starts", OffsetDateTime.class);
+        List<OffsetDateTime> ends = elements(rs, "stay_ends", OffsetDateTime.class);
+        List<String> reasons = elements(rs, "stay_reasons", String.class);
+        List<BedStay> stays = new ArrayList<>(beds.size());
+        for (int i = 0; i < beds.size(); i++) {
+            stays.add(new BedStay(
+                    new BedId(beds.get(i)),
+                    new WardId(wards.get(i)),
+                    starts.get(i).toInstant(),
+                    ends.get(i) == null ? null : ends.get(i).toInstant(),
+                    reasons.get(i)));
+        }
+        return stays;
+    }
+
+    /** Reads an array column element by element, so each element gets the driver's normal type conversion. */
+    private static <T> List<T> elements(ResultSet rs, String column, Class<T> type) throws SQLException {
+        java.sql.Array array = rs.getArray(column);
+        List<T> values = new ArrayList<>();
+        try (ResultSet items = array.getResultSet()) {
+            while (items.next()) {
+                values.add(items.getObject(2, type));
+            }
+        }
+        return values;
     }
 
     private record Row(
@@ -274,9 +290,10 @@ public final class JdbcAdmissionRepository implements AdmissionRepository {
             java.time.LocalDate expectedDischarge,
             AdmissionStatus status,
             Discharge discharge,
-            long version) {
+            long version,
+            List<BedStay> stays) {
 
-        Admission toAdmission(List<BedStay> stays) {
+        Admission toAdmission() {
             return new Admission(
                     new AdmissionId(id),
                     patientId,

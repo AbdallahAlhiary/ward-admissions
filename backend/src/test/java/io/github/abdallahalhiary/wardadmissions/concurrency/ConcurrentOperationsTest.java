@@ -205,7 +205,10 @@ class ConcurrentOperationsTest {
             return null;
         });
 
-        assertThat(outcomes).containsEntry("OK", 1L).containsEntry("STALE_VERSION", 1L);
+        // Whichever loses is refused: a discharge that comes second finds a newer version; a transfer that comes
+        // second finds the admission closed (that answer comes first because the doctor may still read it).
+        assertThat(outcomes).containsEntry("OK", 1L).hasSize(2);
+        assertThat(outcomes.keySet()).containsAnyOf("STALE_VERSION", "ADMISSION_NOT_ACTIVE");
         Admission a = h.admission(id);
         assertThat(a.version()).isEqualTo(1);
         if (a.isActive()) {

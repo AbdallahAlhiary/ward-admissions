@@ -13,6 +13,8 @@ import io.github.abdallahalhiary.wardadmissions.admission.domain.AdmissionId;
 import io.github.abdallahalhiary.wardadmissions.audit.application.AuditLog;
 import io.github.abdallahalhiary.wardadmissions.audit.domain.AuditAction;
 import io.github.abdallahalhiary.wardadmissions.audit.domain.AuditEvent;
+import io.github.abdallahalhiary.wardadmissions.auth.application.CredentialStore;
+import io.github.abdallahalhiary.wardadmissions.auth.application.PasswordHasher;
 import io.github.abdallahalhiary.wardadmissions.patient.application.PatientRepository;
 import io.github.abdallahalhiary.wardadmissions.patient.application.PatientService;
 import io.github.abdallahalhiary.wardadmissions.patient.application.RegisterPatient;
@@ -26,6 +28,7 @@ import io.github.abdallahalhiary.wardadmissions.staff.application.StaffRepositor
 import io.github.abdallahalhiary.wardadmissions.staff.domain.Role;
 import io.github.abdallahalhiary.wardadmissions.staff.domain.StaffId;
 import io.github.abdallahalhiary.wardadmissions.staff.domain.StaffMember;
+import io.github.abdallahalhiary.wardadmissions.support.ApiClient;
 import io.github.abdallahalhiary.wardadmissions.support.TestDatabase;
 import io.github.abdallahalhiary.wardadmissions.ward.application.WardAdministrationService;
 import io.github.abdallahalhiary.wardadmissions.ward.domain.BedId;
@@ -56,7 +59,7 @@ class RestartAndRecoveryTest {
 
     static ConfigurableApplicationContext start(Map<String, Object> properties, WebApplicationType type) {
         Map<String, Object> all = new HashMap<>(properties);
-        all.put("ward-admissions.idempotency.purge-enabled", "false");
+        all.put("ward-admissions.housekeeping.enabled", "false");
         all.put("server.port", "0");
         // As command-line arguments, which take precedence over application.yml as they would in a deployment.
         String[] args = all.entrySet().stream()
@@ -133,9 +136,32 @@ class RestartAndRecoveryTest {
     @Test
     void withoutDatabaseCredentialsTheApplicationRefusesToStart() {
         // No defaults in application.yml: a missing secret must fail loudly, not fall back to a known password.
-        assertThatThrownBy(() -> start(Map.of(), WebApplicationType.SERVLET).close())
+        assertThatThrownBy(() -> start(
+                                Map.of("ward-admissions.security.proxy.shared-secret", TestDatabase.PROXY_SECRET),
+                                WebApplicationType.SERVLET)
+                        .close())
                 .hasStackTraceContaining(
                         "Database settings are missing: DATABASE_URL, DATABASE_USERNAME, DATABASE_PASSWORD");
+    }
+
+    @Test
+    void withoutTheProxySecretTheApplicationRefusesToStart() {
+        // Otherwise the API would be open to anyone who finds the Render hostname.
+        Map<String, Object> props = new HashMap<>(TestDatabase.get().springProperties());
+        props.put("ward-admissions.security.proxy.shared-secret", "");
+        assertThatThrownBy(() -> start(props, WebApplicationType.SERVLET).close())
+                .hasStackTraceContaining("PROXY_SHARED_SECRET is not set");
+        props.put("ward-admissions.security.proxy.shared-secret", "too-short");
+        assertThatThrownBy(() -> start(props, WebApplicationType.SERVLET).close())
+                .hasStackTraceContaining("at least 32 characters");
+    }
+
+    @Test
+    void aSecureCookieNameWithoutSecureCookiesRefusesToStart() {
+        Map<String, Object> props = new HashMap<>(TestDatabase.get().springProperties());
+        props.put("server.servlet.session.cookie.secure", "false");
+        assertThatThrownBy(() -> start(props, WebApplicationType.SERVLET).close())
+                .hasStackTraceContaining("needs COOKIE_SECURE=true");
     }
 
     @Test
@@ -147,7 +173,7 @@ class RestartAndRecoveryTest {
                     .sql("select count(*) from flyway_schema_history where success")
                     .query(Integer.class)
                     .single();
-            assertThat(applied).isEqualTo(3);
+            assertThat(applied).isEqualTo(4);
         }
     }
 
@@ -170,6 +196,7 @@ class RestartAndRecoveryTest {
             props.put("spring.datasource.hikari.data-source-properties.connectTimeout", "2");
             props.put("spring.datasource.hikari.data-source-properties.socketTimeout", "3");
             props.put("spring.datasource.hikari.data-source-properties.loginTimeout", "2");
+            props.put("ward-admissions.security.proxy.shared-secret", TestDatabase.PROXY_SECRET);
             try (ConfigurableApplicationContext app = start(props, WebApplicationType.SERVLET)) {
                 int port = Integer.parseInt(app.getEnvironment().getProperty("local.server.port"));
                 PatientService patients = app.getBean(PatientService.class);
@@ -177,6 +204,20 @@ class RestartAndRecoveryTest {
 
                 assertThat(status(port, "/actuator/health/readiness")).isEqualTo(200);
                 assertThat(status(port, "/actuator/health/liveness")).isEqualTo(200);
+                StaffMember admin = StaffMember.create("admin", "Site Administrator", Role.ADMIN);
+                app.getBean(TransactionRunner.class).run(() -> {
+                    app.getBean(StaffRepository.class).insert(admin);
+                    app.getBean(CredentialStore.class)
+                            .setPassword(
+                                    admin.id(),
+                                    app.getBean(PasswordHasher.class).hash("correct horse battery"),
+                                    java.time.Instant.now(),
+                                    false);
+                });
+                ApiClient signedIn = new ApiClient(port);
+                signedIn.login("admin", "correct horse battery").expect(200);
+                ApiClient signingIn = new ApiClient(port);
+                signingIn.get("/api/v1/auth/csrf").expect(204);
 
                 postgres.getDockerClient()
                         .pauseContainerCmd(postgres.getContainerId())
@@ -187,6 +228,15 @@ class RestartAndRecoveryTest {
                     assertThat(status(port, "/actuator/health/liveness")).isEqualTo(200);
                     assertThatThrownBy(() -> patients.search(nobody, "lina"))
                             .isInstanceOf(StorageUnavailableException.class);
+                    // Through HTTP: loading the session fails, and so does signing in. Both are a clean 503.
+                    ApiClient.Response me = signedIn.get("/api/v1/auth/me");
+                    assertThat(me.status()).isEqualTo(503);
+                    assertThat(me.code()).isEqualTo("STORAGE_UNAVAILABLE");
+                    assertThat(me.header("Retry-After")).isEqualTo("5");
+                    ApiClient.Response login = signingIn.post(
+                            "/api/v1/auth/login", Map.of("username", "admin", "password", "correct horse battery"));
+                    assertThat(login.status()).isEqualTo(503);
+                    assertThat(login.body()).doesNotContain("jdbc", "SQL", "Exception", "postgres");
                     assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(20));
                 } finally {
                     postgres.getDockerClient()
@@ -199,6 +249,7 @@ class RestartAndRecoveryTest {
                     Thread.sleep(250);
                 }
                 assertThat(status(port, "/actuator/health/readiness")).isEqualTo(200);
+                signedIn.get("/api/v1/auth/me").expect(200); // the session survived the outage
             }
         }
     }

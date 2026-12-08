@@ -241,8 +241,7 @@ public final class AdmissionService {
      * about the record (not even that it changed) from the error they get.
      */
     private Admission lockForChange(AdmissionId id) {
-        admissions.findById(id).orElseThrow(() -> new NotFoundException("admission", id));
-        return admissions.lock(id);
+        return admissions.lock(id); // NotFoundException if there is no such admission
     }
 
     private static void requireVersion(Admission admission, long expectedVersion) {
