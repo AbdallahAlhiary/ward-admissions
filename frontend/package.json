@@ -14,13 +14,18 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "test:proxy-e2e": "playwright test --config playwright.proxy.config.ts",
-    "pages:dev": "wrangler pages dev dist --port 8788"
+    "pages:dev": "wrangler pages dev dist --port 8788",
+    "api:generate": "node scripts/generate-api.mjs",
+    "api:check": "node scripts/generate-api.mjs --check"
   },
   "dependencies": {
+    "@tanstack/react-query": "5.108.7",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-router": "8.5.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.2",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
