@@ -78,6 +78,8 @@ class OpenApiContract {
             addLogout(api);
             // springdoc lists the CsrfToken argument of the csrf endpoint as a query parameter; it is not one.
             api.getPaths().get("/api/v1/auth/csrf").getGet().setParameters(null);
+            // Two controller methods are called search; give the audit one a name of its own.
+            api.getPaths().get("/api/v1/audit").getGet().setOperationId("auditTrail");
             Set<String> responseSchemas = new TreeSet<>();
             api.getPaths()
                     .forEach((path, item) -> item.readOperations().forEach(operation -> {
