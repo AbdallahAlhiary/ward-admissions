@@ -4,7 +4,8 @@ Ward Admissions is a modular monolith: one Spring Boot service, one PostgreSQL
 database and one React single-page app. The scope is admissions and ward
 operations for a single hospital. Patients, beds, admissions, procedure orders,
 staff and the audit trail live there. Clinical records, pharmacy and billing
-do not.
+do not. The browser side is described in [frontend.md](frontend.md) and
+[ADR 0012](adr/0012-web-app.md).
 
 This document describes the target system. The notes marked *Stage 1* to
 *Stage 3* say what exists today.

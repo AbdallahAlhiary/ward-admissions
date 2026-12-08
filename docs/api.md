@@ -67,11 +67,13 @@ attending doctor. The full role matrix, and what each role cannot do, is in
 | `GET /api/v1/auth/csrf` | anyone | Sets the CSRF cookie (204) |
 | `POST /api/v1/auth/login` | anyone | Signs in; new session id and CSRF token |
 | `POST /api/v1/auth/logout` | signed in | Ends the session on the server (204) |
+| `GET /api/v1/auth/session` | anyone | Whether I am signed in, and who I am if so; never a 401 |
 | `GET /api/v1/auth/me` | signed in | Who I am, my role and wards |
 | `POST /api/v1/auth/password` | signed in | Change my password; ends my other sessions |
 | `GET /api/v1/patients?q=` | doctors, nurses | Find by hospital number or name (demographics only) |
 | `POST /api/v1/patients` | doctors, nurses | Register (duplicate check) |
 | `GET /api/v1/patients/{id}` | care team | Full record (audited) |
+| `GET /api/v1/patients/{id}/summary` | doctors, nurses | Name, hospital number, birth date and whether admitted: enough to admit a patient not yet in anyone's care |
 | `PUT /api/v1/patients/{id}` | care team | Correct demographics |
 | `POST /api/v1/admissions` | doctors | Admit to a ward (any free bed, or a chosen one) |
 | `GET /api/v1/admissions?wardId=` | doctors, nurses | Active admissions on my wards and those I attend |
@@ -106,10 +108,11 @@ attending doctor. The full role matrix, and what each role cannot do, is in
 | `GET /api/v1/audit` | admin | Audit trail, with clinical details redacted |
 | `GET /api/v1/demo` | anyone (demo only) | Demo accounts, never the password |
 | `POST /api/v1/demo/reset` | admin (demo only) | Reset the demo, at most every 5 minutes |
+| `GET /api/v1/health` | anyone | Whether the API and its database are ready; the app's first call, used to wait for a sleeping server |
 | `GET /actuator/health/liveness`, `/readiness` | the host | Probes; the only paths open without the proxy secret |
 
-That is 42 operations: 39 in the OpenAPI file, plus sign-out (a Spring
-Security filter, not a controller) and the two demo endpoints, which exist
+That is 45 operations: 43 in the OpenAPI file (sign-out is a Spring Security
+filter, described there by hand), plus the two demo endpoints, which exist
 only in the demo profile.
 
 ## Reports

@@ -5,10 +5,10 @@ bed board, admit / transfer / extend / discharge, procedure orders with a nurse
 worklist, staff administration and operational reports. Java 25 and Spring Boot
 on the server, PostgreSQL for storage, React and TypeScript in the browser.
 
-> **Status:** the back end is complete for a first release and runs locally:
-> staff sign-in, the full REST API, reports and the same-origin proxy that the
-> site will use, all tested on PostgreSQL. The browser UI is still a shell,
-> and nothing is deployed yet.
+> **Status:** runs locally end to end: the API on PostgreSQL, the web app for
+> administrators, doctors and nurses, and the same-origin proxy the site will
+> use, tested together in Chromium, Firefox and WebKit. Nothing is deployed
+> yet.
 
 The project started as **Smart Care**, a Java console application I wrote for
 an Advanced Programming module in 2026. That code is kept unchanged in
@@ -52,7 +52,7 @@ design carries into the new system.
 - Staff sign-in with server-side sessions in PostgreSQL, CSRF protection,
   sign-in throttling, temporary passwords, and an audit of every sign-in,
   sign-out and refusal ([security design](docs/security.md)).
-- The REST API for everything above (42 operations), with RFC 9457 error
+- The REST API for everything above (45 operations), with RFC 9457 error
   responses, request ids, idempotency keys for retries and optimistic
   versioning ([API guide](docs/api.md), [OpenAPI](docs/api/openapi.json)).
 - Every operation tested through HTTP against every kind of user, and against
@@ -66,8 +66,12 @@ design carries into the new system.
 - A demo profile with invented patients and two weeks of history, three demo
   accounts and a safe reset ([ADR 11](docs/adr/0011-demo-environment.md)).
 - A regression test for each defect found in the original coursework.
-- React + TypeScript shell with unit tests (Vitest) and a browser test
-  (Playwright).
+- The web app ([`docs/frontend.md`](docs/frontend.md)): a workspace per role,
+  a bed board that shows names only to staff who may open the record, a nurse
+  worklist ordered by what is overdue, and every workflow above, on a client
+  generated from the OpenAPI contract. It handles a sleeping server, lost
+  connections and conflicting edits without inventing progress or success,
+  and works on phones, tablets and desktops in light and dark themes.
 - Two container images, a JVM image with a JDK AOT cache and a GraalVM native
   image, measured for startup, memory, load and database outages under
   free-tier limits ([`measurements/`](measurements),
@@ -116,16 +120,20 @@ The Pages Function needs `API_ORIGIN` (the API's https origin) and
 ### Tests
 
 ```sh
-./gradlew check                          # 398 backend tests on PostgreSQL 18, 9 legacy tests
-cd frontend && npm test                  # Vitest: UI and proxy
-cd frontend && npm run e2e               # Playwright: the shell
-JAVA_HOME=<JDK 25> scripts/proxy-e2e.sh  # the API behind the Function in wrangler, in real browsers
+./gradlew check                          # 402 backend tests on PostgreSQL 18, 9 legacy tests
+cd frontend && npm test                  # Vitest: app logic and the Pages Function
+cd frontend && npm run api:check         # generated client matches docs/api/openapi.json
+JAVA_HOME=<JDK 25> scripts/web-e2e.sh    # every role's journeys in real browsers
+JAVA_HOME=<JDK 25> scripts/proxy-e2e.sh  # the built app behind the Function in wrangler, over HTTPS
 ```
 
-`scripts/proxy-e2e.sh` starts PostgreSQL in Docker, the API in the demo
-profile and `wrangler pages dev` on loopback, runs the browser tests and stops
-everything. `PROXY_E2E_BROWSERS=chromium` limits it to the browsers that are
-installed.
+Both browser scripts start PostgreSQL in Docker and the API in the demo
+profile, run Playwright in Chromium, Firefox and WebKit, and stop everything
+afterwards. `E2E_BROWSERS` / `PROXY_E2E_BROWSERS` pick browsers, and
+`PLAYWRIGHT_IMAGE=mcr.microsoft.com/playwright:v1.65.2-noble` runs them from
+Playwright's Docker image instead of a local install. Without that image,
+the proxy test needs `ward-admissions.test` to resolve to `127.0.0.1` (one
+line in `/etc/hosts`).
 
 ## Repository layout
 

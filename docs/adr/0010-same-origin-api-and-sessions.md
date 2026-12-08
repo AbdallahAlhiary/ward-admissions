@@ -160,6 +160,12 @@ Built and tested as described above, with these differences:
   session cookie. It passed in Chromium. Firefox and WebKit builds could not
   be downloaded in the build environment, so those two browsers, and the
   real Pages deployment, are still to be checked at Stage 5.
+- **Stage 5.** The proxy test now serves the built app over HTTPS on a
+  production-like hostname, so the `__Host-` cookies are the real ones, and
+  passes in Chromium, Firefox and WebKit (run from Playwright's Docker image).
+  It also covers an expired session, a forged CSRF token, a role refusal and
+  a cross-site write ([security](../security.md)). Still to check on the
+  real deployment: Safari itself, and third-party cookie blocking settings.
 
 Quota facts re-checked on 2026-12-08 in Cloudflare's documentation: Functions
 requests are billed as Workers requests (100,000 a day on the free plan, reset

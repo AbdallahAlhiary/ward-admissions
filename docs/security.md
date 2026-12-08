@@ -170,7 +170,7 @@ cookies. `pages.dev` and `onrender.com` are both public suffixes, so the API
 host could never share a cookie with the site anyway.
 
 **The Function** (`frontend/functions/api/[[path]].ts`, logic in
-`frontend/proxy/apiProxy.ts`, 22 unit tests):
+`frontend/proxy/apiProxy.ts`, 16 unit tests):
 
 - calls one configured origin (`API_ORIGIN`, https; plain http only for
   loopback in local tests), only for paths matching `/api/v1/...` with no dot
@@ -207,22 +207,40 @@ documentation on 2026-12-08):
 
 - Function calls count as Workers requests: 100,000 a day, reset at midnight
   UTC. Past that, `/api` fails with Cloudflare error 1027 until the reset
-  while the static site keeps loading. Each page view of the future UI will
-  make a handful of calls, so this is far above demo traffic, but it is a
-  hard ceiling.
+  while the static site keeps loading. Opening a screen in the app makes a few
+  calls, and a live view open on screen refreshes once a minute (about 1,440
+  calls a day per open tab). That is far above demo traffic, but it is a hard
+  ceiling.
 - 10 ms of CPU per request. The proxy does almost no work; waiting for Render
   does not count. The upstream timeout is 90 s, so a sleeping Render service
   has time to wake.
 - 128 MB per isolate, 50 subrequests per call (the proxy makes one).
 
-**Browsers.** The local browser test (`scripts/proxy-e2e.sh`: API in the demo
-profile, the Function in `wrangler pages dev`, Playwright) passed in
-Chromium. Playwright's Firefox and WebKit builds could not be downloaded in
-the build environment, so the config lists all three and the run picks what is
-installed. Safari and Firefox are still to be checked, locally and on the
-real deployment, at Stage 5. One thing to watch: Safari does not treat
-`http://localhost` as secure for cookies, so the local test must use the
-`local` cookie names there, or https.
+**Browsers.** `scripts/proxy-e2e.sh` builds the app, serves it with the
+Function in `wrangler pages dev` over HTTPS on `ward-admissions.test` (a
+production-like hostname, so the real `__Host-` cookie names and the Secure
+flag are in use), runs the API in the demo profile behind it, and drives
+Chromium, Firefox and WebKit through it. All 10 tests pass in all three:
+
+- the session and CSRF cookies are `Secure` and host-only, the session
+  cookie is also `HttpOnly` and `SameSite=Lax`, and neither value appears in
+  web storage;
+- deep links survive a reload, and only `/api/v1/...` reaches the API;
+- sign-out ends the session on the server; an expired session (aged past
+  the 12-hour limit in the database) sends the next action to the sign-in
+  page;
+- a write with a forged CSRF token gets 403 and the app recovers with a
+  fresh token; a nurse opening the audit trail gets the API's 403 unchanged;
+- a write with a cross-site `Origin` is refused by the Function itself
+  (`CROSS_SITE_REQUEST`) and never reaches the API;
+- API answers carry `Cache-Control: no-store` and no CORS headers (that a
+  redirect from the API becomes a 502 is covered by the unit tests);
+- calling the API directly, even with a valid session cookie, gets 404.
+
+WebKit in Playwright is not Safari, so the hosted site still needs a check in
+real Safari on iOS and macOS. Running Firefox and WebKit needed Playwright's
+Docker image (`PLAYWRIGHT_IMAGE`), because their browser builds could not be
+downloaded directly in the build environment.
 
 ## Logging
 
@@ -256,4 +274,4 @@ structured JSON logs.
 - Sessions are not bound to a client address or device.
 - The temporary password is hashed before the administrator check runs. That
   costs an unauthorised caller some CPU on the server, not access.
-- Firefox and Safari not yet tested against the proxy (see above).
+- Real Safari (as opposed to Playwright's WebKit) not yet tested (see above).
