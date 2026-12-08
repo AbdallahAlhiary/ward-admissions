@@ -58,6 +58,12 @@ where it is tested. Error codes are the `code()` of the typed exception.
 | A doctor attending admitted patients cannot be deactivated until they are handed over | `STAFF_HAS_ACTIVE_PATIENTS` | `StaffAdministrationServiceTest` |
 | An administrator cannot deactivate their own account | `SELF_DEACTIVATION` | `StaffAdministrationServiceTest` |
 | A deactivated account can do nothing | `ACCESS_DENIED` | `StaffAdministrationServiceTest` |
+| Passwords: 12-64 characters, at most 72 bytes, no control characters, at least 4 different characters, not containing the username | `VALIDATION_FAILED` | `AuthenticationApiTest` |
+| A password set by an administrator must be changed before anything else | `PASSWORD_CHANGE_REQUIRED` | `AuthenticationApiTest` |
+| Administrators change their own password with the current one, not by reset | `SELF_PASSWORD_RESET` | `StaffAdministrationServiceTest` |
+| Demo accounts cannot have their password changed or reset, or be deactivated | `ACCOUNT_MANAGED_BY_ENVIRONMENT` | `DemoApiTest` |
+| The demo can be reset on request at most every 5 minutes | `DEMO_RESET_TOO_SOON` | `DemoApiTest` |
+| The first administrator is created once, from startup settings, with a temporary password | | `StaffAdministrationServiceTest` |
 
 ## Across everything
 
@@ -69,4 +75,6 @@ where it is tested. Error codes are the `code()` of the typed exception.
 | If any step fails, nothing is stored: not the change, its audit event or the idempotency claim | | `AdmissionServiceTest$Failures` |
 | Every change and every patient-record view is audited. Refusals are audited even though the change rolled back | | service tests |
 | Audit details are short structured values. Free-text notes and changed values are not copied | | `AuditEventTest`, `PatientServiceTest` |
-| Who may do what to which patient | `ACCESS_DENIED` | `ClinicalAccessPolicyTest` and service tests |
+| Who may do what to which patient | `ACCESS_DENIED` | `ClinicalAccessPolicyTest`, service tests, `AuthorizationMatrixApiTest` |
+| Ids and fields edited in a request cannot reach another user's records | `ACCESS_DENIED`, rule codes | `RecordBoundariesApiTest` |
+| Sign-in failures are throttled per username, per address and per both | `LOGIN_THROTTLED` | `LoginThrottlingApiTest` |

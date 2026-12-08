@@ -37,6 +37,11 @@ class StaffAdministrationServiceTest {
     }
 
     @Test
+    void administratorsChangeTheirOwnPasswordTheOrdinaryWay() {
+        rule(BusinessRule.SELF_PASSWORD_RESET, () -> h.staffAdmin.resetPassword(h.admin, h.admin, "Temporary-Pass-77"));
+    }
+
+    @Test
     void usernamesAreUnique() {
         rule(BusinessRule.USERNAME_TAKEN, () -> h.staffAdmin.create(h.admin, "R.Haddad", "Someone", Role.NURSE));
     }
