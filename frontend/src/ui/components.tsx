@@ -170,7 +170,7 @@ export function Alert({
 }) {
   const icon = tone === "ok" ? <IconCheck /> : tone === "info" ? <IconInfo /> : <IconAlert />;
   return (
-    <div className="alert" data-tone={tone} role={tone === "danger" ? "alert" : undefined}>
+    <div className="alert" data-tone={tone} role={tone === "danger" || tone === "warn" ? "alert" : undefined}>
       {icon}
       <div className="alert-body">
         {title && <div className="alert-title">{title}</div>}

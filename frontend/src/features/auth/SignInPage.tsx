@@ -22,7 +22,7 @@ interface DemoInfo {
 const DEMO_PASSWORD: string | undefined = import.meta.env.VITE_DEMO_PASSWORD || undefined;
 
 const REASONS: Record<string, string> = {
-  expired: "Your session ended after a period of inactivity. Sign in again to continue.",
+  expired: "Your session has ended. Sign in again to continue.",
   "signed-out": "You have been signed out.",
 };
 

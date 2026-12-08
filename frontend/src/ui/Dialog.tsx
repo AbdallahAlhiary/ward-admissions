@@ -46,10 +46,15 @@ export function Dialog({
     }
   }, [open]);
 
+  // Many dialogs are unmounted rather than closed when they finish: give focus back to their opener then too.
   useEffect(() => {
     const dialog = ref.current;
     return () => {
-      if (dialog?.open) dialog.close();
+      if (dialog?.open) {
+        dialog.close();
+        const back = opener.current;
+        if (back instanceof HTMLElement) queueMicrotask(() => back.isConnected && back.focus());
+      }
     };
   }, []);
 

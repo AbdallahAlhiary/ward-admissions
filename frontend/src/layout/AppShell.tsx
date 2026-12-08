@@ -121,14 +121,14 @@ export function AppShell() {
       <ConnectionBanner />
 
       {navOpen && <button className="sidebar-scrim" aria-label="Close menu" onClick={() => setNavOpen(false)} />}
-      <aside className="sidebar" data-open={navOpen} aria-label="Main">
+      <aside className="sidebar" data-open={navOpen}>
         <NavLink to="/" className="brand">
           <span className="brand-mark" aria-hidden="true">
             <IconBed size={16} />
           </span>
           Ward Admissions
         </NavLink>
-        <nav className="nav">
+        <nav className="nav" aria-label="Main">
           {navFor(me, overdue).map((group) => (
             <div className="nav-group" key={group.title}>
               <h2>{group.title}</h2>
