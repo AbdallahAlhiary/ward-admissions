@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { api, type PatientSummaryResponse } from "../../api/generated";
 import { fieldErrors, isProblem } from "../../api/errors";
-import { affected, keys, useDoctors, useWards } from "../../api/queries";
+import { affected, keys, useDoctors, usePatientSummary, useWards } from "../../api/queries";
 import { useAction } from "../../api/useAction";
 import { useMe } from "../../auth/session";
 import { addDays, formatDate, hospitalToday } from "../../lib/format";
@@ -37,15 +37,12 @@ export function AdmitPage() {
 
   // A patient chosen elsewhere (patient record, registration) arrives as ?patient=<id>.
   const preselected = params.get("patient");
-  const preselectedQuery = useQuery({
-    queryKey: keys.patient(preselected ?? ""),
-    queryFn: ({ signal }) => api.record(preselected!, { signal }),
-    enabled: !!preselected && !patient,
-  });
+  // Demographics only: a patient being admitted is not yet anyone's to open in full.
+  const preselectedQuery = usePatientSummary(preselected ?? "", !!preselected && !patient);
   useEffect(() => {
     const p = preselectedQuery.data;
     if (p && !patient) {
-      setPatient({ id: p.id, hospitalNumber: p.hospitalNumber, givenName: p.givenName, familyName: p.familyName, dateOfBirth: p.dateOfBirth, sex: p.sex });
+      setPatient(p);
       setStep(1);
     }
   }, [preselectedQuery.data, patient]);
@@ -79,7 +76,7 @@ export function AdmitPage() {
       ...(bedId ? { bedId } : {}),
       attendingDoctorId: doctorId,
       expectedDischargeDate: date,
-      ...(reason.trim() ? { reason: reason.trim() } : {}),
+      reason: reason.trim(),
     });
 
   useEffect(() => {
@@ -93,6 +90,7 @@ export function AdmitPage() {
     if (!doctorId) e.doctor = "Choose the attending doctor";
     if (!date) e.date = "Choose a planned discharge date";
     else if (date < today) e.date = "The planned discharge cannot be in the past";
+    if (!reason.trim()) e.reason = "Give the reason for admission";
     setErrors(e);
     if (Object.keys(e).length === 0) setStep(3);
   };
@@ -250,7 +248,7 @@ export function AdmitPage() {
               <Field label="Planned discharge" hint="Can be changed at any time during the stay." error={errors.date ?? server.expectedDischargeDate}>
                 {(p) => <Input {...p} type="date" min={today} max={addDays(today, 365)} value={date} onChange={(e) => setDate(e.target.value)} />}
               </Field>
-              <Field label="Reason for admission" optional className="span-2" error={server.reason}>
+              <Field label="Reason for admission" className="span-2" error={errors.reason ?? server.reason}>
                 {(p) => <Textarea {...p} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="For example: Community-acquired pneumonia, IV antibiotics" />}
               </Field>
             </div>
@@ -299,7 +297,7 @@ export function AdmitPage() {
               <dt>Planned discharge</dt>
               <dd>{formatDate(date)}</dd>
               <dt>Reason</dt>
-              <dd>{reason.trim() || <span className="empty-cell">Not given</span>}</dd>
+              <dd>{reason.trim()}</dd>
             </dl>
             <div className="form-actions">
               <Button icon={<IconChevronLeft size={16} />} onClick={() => setStep(2)} disabled={admit.busy}>

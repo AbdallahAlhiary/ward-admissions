@@ -20,6 +20,7 @@ export const keys = {
   admission: (id: string) => ["admissions", "detail", id] as const,
   patientSearch: (q: string) => ["patients", "search", q] as const,
   patient: (id: string) => ["patients", "record", id] as const,
+  patientSummary: (id: string) => ["patients", "summary", id] as const,
   worklist: ["worklist"] as const,
   catalogue: ["procedure-types"] as const,
   doctors: ["doctors"] as const,
@@ -88,8 +89,12 @@ export const useAdmissions = (wardId?: string, o?: Options<Awaited<ReturnType<ty
 export const useAdmission = (id: string) =>
   useQuery({ queryKey: keys.admission(id), queryFn: ({ signal }) => api.details(id, { signal }) });
 
-export const usePatient = (id: string) =>
-  useQuery({ queryKey: keys.patient(id), queryFn: ({ signal }) => api.record(id, { signal }) });
+export const usePatient = (id: string, enabled = true) =>
+  useQuery({ queryKey: keys.patient(id), queryFn: ({ signal }) => api.record(id, { signal }), enabled });
+
+/** Demographics only, which any clinician may read: for patients who are not (or not yet) in the user's care. */
+export const usePatientSummary = (id: string, enabled = true) =>
+  useQuery({ queryKey: keys.patientSummary(id), queryFn: ({ signal }) => api.summary(id, { signal }), enabled });
 
 export const usePatientSearch = (q: string) =>
   useQuery({

@@ -1,10 +1,10 @@
 // A patient's record: demographics, the current admission if any, and the history of earlier stays with their
 // procedures. Only the care team can open it; the server refuses anyone else and logs every successful view.
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { api, type PatientRecordResponse } from "../../api/generated";
 import { fieldErrors, isProblem } from "../../api/errors";
-import { affected, usePatient } from "../../api/queries";
+import { affected, usePatient, usePatientSummary } from "../../api/queries";
 import { useAction } from "../../api/useAction";
 import { isDoctor } from "../../auth/permissions";
 import { useMe } from "../../auth/session";
@@ -12,7 +12,7 @@ import { ageOn, formatDate, formatDateTime, hospitalToday } from "../../lib/form
 import { ActionError } from "../../ui/ActionError";
 import { Badge, Button, ButtonLink, EmptyState, Field, Input, PageHeader, Panel, Select } from "../../ui/components";
 import { Dialog } from "../../ui/Dialog";
-import { IconArrowRight, IconBed, IconUserPlus } from "../../ui/icons";
+import { IconArrowRight, IconBed, IconLock, IconUserPlus } from "../../ui/icons";
 import { QueryState } from "../../ui/QueryState";
 import { useToast } from "../../ui/Toasts";
 import { OrderStatusBadge, PriorityBadge, SEX_LABEL, dischargeOutlook, dispositionLabel } from "../shared";
@@ -20,13 +20,77 @@ import { validatePatient } from "./RegisterPatientPage";
 
 export function PatientRecordPage() {
   const { id = "" } = useParams();
-  const query = usePatient(id);
+  const [params] = useSearchParams();
+  // Just registered: nobody is the patient's care team yet, so the record would be refused. Show the summary.
+  const justRegistered = params.get("registered") === "1";
+  const query = usePatient(id, !justRegistered);
+  const outsideCare = justRegistered || isProblem(query.error, "ACCESS_DENIED");
+  if (outsideCare) {
+    return (
+      <div className="page">
+        <SummaryOnly id={id} justRegistered={justRegistered} />
+      </div>
+    );
+  }
   return (
     <div className="page">
       <QueryState query={query} loadingLabel="Loading the record" rows={8}>
         {(record) => <Record record={record} reload={() => void query.refetch()} />}
       </QueryState>
     </div>
+  );
+}
+
+/**
+ * A patient whose clinical record this user may not open: not admitted, or cared for on another ward. The server
+ * still lets every clinician see who the patient is, because that is how a patient is found and admitted.
+ */
+function SummaryOnly({ id, justRegistered }: { id: string; justRegistered: boolean }) {
+  const me = useMe();
+  const summary = usePatientSummary(id);
+  return (
+    <QueryState query={summary} loadingLabel="Loading the patient" rows={3}>
+      {(p) => (
+        <>
+          <PageHeader
+            breadcrumb={<Link to="/patients">Patients</Link>}
+            title={`${p.givenName} ${p.familyName}`}
+            actions={
+              isDoctor(me) && (
+                <ButtonLink to={`/admit?patient=${p.id}`} variant="primary" icon={<IconUserPlus size={16} />}>
+                  Admit
+                </ButtonLink>
+              )
+            }
+          />
+          <section className="patient-banner" aria-label="Patient details">
+            <dl>
+              <div>
+                <dt>Hospital number</dt>
+                <dd className="mono">{p.hospitalNumber}</dd>
+              </div>
+              <div>
+                <dt>Born</dt>
+                <dd>
+                  {formatDate(p.dateOfBirth)} ({ageOn(p.dateOfBirth)} y)
+                </dd>
+              </div>
+              <div>
+                <dt>Sex</dt>
+                <dd>{SEX_LABEL[p.sex] ?? p.sex}</dd>
+              </div>
+            </dl>
+          </section>
+          <Panel>
+            <EmptyState compact icon={<IconLock />} title={justRegistered ? "Registered" : "Clinical record not available to you"}>
+              {justRegistered
+                ? "The patient is on the register. Their clinical record opens to the care team once they are admitted."
+                : "Only the patient's care team can open the clinical record: the attending doctor, and doctors and nurses on the ward where the patient is now. Your attempt has been recorded in the audit trail."}
+            </EmptyState>
+          </Panel>
+        </>
+      )}
+    </QueryState>
   );
 }
 

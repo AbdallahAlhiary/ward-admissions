@@ -33,7 +33,8 @@ export function validatePatient(f: Form, today = hospitalToday()): Record<string
   else if (f.dateOfBirth > today) e.dateOfBirth = "The date of birth cannot be in the future";
   else if (f.dateOfBirth < "1900-01-01") e.dateOfBirth = "Check the year";
   if (!f.sex) e.sex = "Choose one";
-  if (f.phone.trim() && !/^\+?[0-9 ()-]{6,20}$/.test(f.phone.trim())) e.phone = "Digits, spaces and + ( ) - only";
+  // The same rule as the server, so the form never accepts what the API will refuse.
+  if (f.phone.trim() && !/^\+?[0-9][0-9 -]{6,18}[0-9]$/.test(f.phone.trim())) e.phone = "8 to 20 digits; spaces, hyphens and a leading + are allowed";
   return e;
 }
 
@@ -63,7 +64,7 @@ export function RegisterPatientPage() {
     invalidates: affected.clinical,
     onSuccess: (created) => {
       toast(`${created.givenName} ${created.familyName} registered as ${created.hospitalNumber}.`);
-      void navigate(thenAdmit ? `/admit?patient=${created.id}` : `/patients/${created.id}`, { replace: true });
+      void navigate(thenAdmit ? `/admit?patient=${created.id}` : `/patients/${created.id}?registered=1`, { replace: true });
     },
   });
 

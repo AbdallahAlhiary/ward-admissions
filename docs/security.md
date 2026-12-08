@@ -97,7 +97,7 @@ append-only for the application's database role.
 ## Role matrix
 
 Every row is tested through HTTP against five users
-(`AuthorizationMatrixApiTest`, 32 operations): the administrator; Dr Haddad,
+(`AuthorizationMatrixApiTest`, 33 operations): the administrator; Dr Haddad,
 attending the patient and on the patient's ward; Dr Nasser, a doctor with no
 ward and no relation to the patient; a nurse on the patient's ward; and a
 nurse on another ward. "Denied" means 403 `ACCESS_DENIED`, nothing changed and
@@ -105,7 +105,7 @@ the refusal audited.
 
 | Operation | Admin | Attending / ward doctor | Other doctor | Ward nurse | Other nurse |
 | --- | --- | --- | --- | --- | --- |
-| Search patients, register a patient | no | yes | yes | yes | yes |
+| Search patients, register a patient, read a demographic summary | no | yes | yes | yes | yes |
 | Open or correct a patient's record | no | yes | no | yes | no |
 | Admit | no | yes | yes | no | no |
 | List my active patients, worklist | no | yes | yes | yes | yes |

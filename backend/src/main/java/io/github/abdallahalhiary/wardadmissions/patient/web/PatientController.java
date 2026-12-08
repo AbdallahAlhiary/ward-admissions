@@ -75,6 +75,16 @@ class PatientController {
                 .toList();
     }
 
+    /**
+     * Name, hospital number, date of birth and sex: what search shows, for one patient. Any clinician may read it,
+     * because a patient must be found and admitted before anyone is their care team; the clinical record stays
+     * behind {@link #record}.
+     */
+    @GetMapping("/{id}/summary")
+    PatientSummaryResponse summary(@AuthenticationPrincipal StaffPrincipal me, @PathVariable UUID id) {
+        return PatientSummaryResponse.of(patients.summary(me.id(), new PatientId(id)));
+    }
+
     @GetMapping("/{id}")
     PatientRecordResponse record(@AuthenticationPrincipal StaffPrincipal me, @PathVariable UUID id) {
         return PatientRecordResponse.of(patients.record(me.id(), new PatientId(id)));

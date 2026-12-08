@@ -79,6 +79,10 @@ class AuthorizationMatrixApiTest extends ApiTest {
         return Stream.of(
                         op("search patients", CLINICIANS, (c, s) -> c.get("/api/v1/patients?q=lina")),
                         op("register patient", CLINICIANS, (c, s) -> c.postOnce("/api/v1/patients", newPatient())),
+                        op(
+                                "read a patient's demographic summary",
+                                CLINICIANS,
+                                (c, s) -> c.get("/api/v1/patients/" + s.lina() + "/summary")),
                         op("read patient record", CARE_TEAM, (c, s) -> c.get("/api/v1/patients/" + s.lina())),
                         op(
                                 "correct patient details",

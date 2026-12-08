@@ -449,6 +449,8 @@ export const api = {
     request<PatientSummaryResponse[]>({ method: "GET", path: "/api/v1/patients", query }, options),
   session: (options?: RequestOptions): Promise<SessionResponse> =>
     request<SessionResponse>({ method: "GET", path: "/api/v1/auth/session" }, options),
+  summary: (id: string, options?: RequestOptions): Promise<PatientSummaryResponse> =>
+    request<PatientSummaryResponse>({ method: "GET", path: `/api/v1/patients/${encodeURIComponent(String(id))}/summary` }, options),
   transfer: (id: string, body: TransferRequest, idempotencyKey: string, options?: RequestOptions): Promise<void> =>
     request<void>({ method: "POST", path: `/api/v1/admissions/${encodeURIComponent(String(id))}/transfer`, body, idempotencyKey }, options),
   unassign: (id: string, wardId: string, query: { expectedVersion: number }, options?: RequestOptions): Promise<void> =>

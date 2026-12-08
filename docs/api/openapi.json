@@ -2047,6 +2047,43 @@
         "tags" : [ "patient-controller" ]
       }
     },
+    "/api/v1/patients/{id}/summary" : {
+      "get" : {
+        "operationId" : "summary",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientSummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
+          }
+        },
+        "tags" : [ "patient-controller" ]
+      }
+    },
     "/api/v1/procedure-orders/{id}/cancel" : {
       "post" : {
         "operationId" : "cancel",
