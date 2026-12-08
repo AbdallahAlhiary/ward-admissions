@@ -11,7 +11,7 @@ export type Role = "admin" | "doctor" | "nurse";
 export const test = base.extend<{ allowHttp: number[]; guard: void }>({
   allowHttp: [[], { option: true }],
   guard: [
-    async ({ page, allowHttp }, use) => {
+    async ({ page, allowHttp, browserName }, use) => {
       const problems: string[] = [];
       page.on("console", (m) => {
         if (m.type() !== "error") return;
@@ -19,7 +19,13 @@ export const test = base.extend<{ allowHttp: number[]; guard: void }>({
         if (/Failed to load resource|status of \d{3}/.test(m.text())) return;
         problems.push(`console: ${m.text()}`);
       });
-      page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
+      page.on("pageerror", (e) => {
+        // WebKit reports a same-origin fetch cut off by leaving the page as "Fetch API cannot load <url> due to
+        // access control checks", and Playwright passes it on as a page error. The app's own API cannot fail an
+        // access control check (it is the same origin), so this only means a test navigated mid-request.
+        if (browserName === "webkit" && /\/api\/v1\/\S* due to access control checks\.$/.test(e.message)) return;
+        problems.push(`page error: ${e.message}`);
+      });
       page.on("response", (r) => {
         if (r.status() >= 400 && !allowHttp.includes(r.status())) {
           problems.push(`HTTP ${r.status()} ${r.request().method()} ${r.url()}`);

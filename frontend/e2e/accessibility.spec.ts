@@ -1,6 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, signIn, sql, test, type Role } from "./support";
 
+// Playwright's trace recorder and axe together crash Firefox's content process now and then ("Page crashed" inside
+// axe, never with tracing off; reproduced outside the test runner). A failed check here lists the violations, so
+// the trace is not needed.
+test.use({ trace: "off" });
+
 const PAGES: Record<Role, string[]> = {
   admin: ["/", "/beds", "/reports", "/admin/wards", "/admin/staff", "/admin/procedures", "/admin/audit", "/account"],
   doctor: ["/", "/beds", "/worklist", "/patients", "/patients/new", "/admit", "/reports"],
