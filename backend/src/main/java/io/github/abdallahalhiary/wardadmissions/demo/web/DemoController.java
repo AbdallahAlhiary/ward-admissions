@@ -5,6 +5,7 @@ import io.github.abdallahalhiary.wardadmissions.demo.application.DemoService;
 import io.github.abdallahalhiary.wardadmissions.platform.security.StaffPrincipal;
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -39,5 +40,8 @@ public class DemoController {
         return ResponseEntity.noContent().build();
     }
 
-    record DemoResponse(boolean demo, List<DemoAccount> accounts, Instant lastReset) {}
+    record DemoResponse(
+            boolean demo,
+            List<DemoAccount> accounts,
+            @Nullable Instant lastReset) {}
 }

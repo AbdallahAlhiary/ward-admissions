@@ -30,6 +30,17 @@ class ProxyAndErrorsApiTest extends ApiTest {
                         .status())
                 .isEqualTo(404);
         direct.get("/actuator/health").expect(200);
+        assertThat(direct.get("/api/v1/health").status()).isEqualTo(404);
+    }
+
+    @Test
+    void theAppCanAskWhetherTheApiIsReadyThroughTheProxyWithoutSigningIn() {
+        ApiClient.Response ready = browser().get("/api/v1/health").expect(200);
+        assertThat(ready.json().path("status").asString()).isEqualTo("UP");
+        assertThat(ready.header("Cache-Control")).contains("no-store");
+        assertThat(ready.setCookies())
+                .as("asking does not start a session")
+                .noneMatch(c -> c.startsWith("__Host-WARDSESSION"));
     }
 
     @Test

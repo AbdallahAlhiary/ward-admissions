@@ -27,6 +27,7 @@
             "type" : "array"
           }
         },
+        "required" : [ "admission", "dateOfBirth", "hospitalNumber", "patientId", "patientName", "procedures" ],
         "type" : "object"
       },
       "AdmissionListItem" : {
@@ -36,6 +37,10 @@
             "type" : "string"
           },
           "attendingDoctor" : {
+            "type" : "string"
+          },
+          "attendingDoctorId" : {
+            "format" : "uuid",
             "type" : "string"
           },
           "bed" : {
@@ -75,6 +80,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "admittedAt", "attendingDoctor", "attendingDoctorId", "bed", "bedId", "expectedDischargeDate", "hospitalNumber", "id", "patientId", "patientName", "version", "ward", "wardId" ],
         "type" : "object"
       },
       "AdmissionView" : {
@@ -91,28 +97,28 @@
             "type" : "string"
           },
           "currentBed" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "currentBedId" : {
             "format" : "uuid",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "currentWard" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "currentWardId" : {
             "format" : "uuid",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "dischargeDisposition" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "dischargeNote" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "dischargedAt" : {
             "format" : "date-time",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "expectedDischargeDate" : {
             "format" : "date",
@@ -127,7 +133,7 @@
             "type" : "string"
           },
           "reason" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "status" : {
             "type" : "string"
@@ -143,6 +149,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "admittedAt", "attendingDoctor", "attendingDoctorId", "currentBed", "currentBedId", "currentWard", "currentWardId", "dischargeDisposition", "dischargeNote", "dischargedAt", "expectedDischargeDate", "id", "patientId", "reason", "status", "stays", "version" ],
         "type" : "object"
       },
       "AdmitRequest" : {
@@ -240,6 +247,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "action", "actor", "actorId", "details", "occurredAt", "redacted", "sequence", "subjectId", "subjectType" ],
         "type" : "object"
       },
       "AuditPageResponse" : {
@@ -263,20 +271,21 @@
             "type" : "integer"
           }
         },
+        "required" : [ "items", "page", "size", "total" ],
         "type" : "object"
       },
       "BedResponse" : {
         "properties" : {
           "admissionId" : {
             "format" : "uuid",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "expectedDischargeDate" : {
             "format" : "date",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "hospitalNumber" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "id" : {
             "format" : "uuid",
@@ -289,10 +298,10 @@
             "type" : "boolean"
           },
           "outOfServiceReason" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "patientName" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "room" : {
             "type" : "string"
@@ -305,6 +314,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "admissionId", "expectedDischargeDate", "hospitalNumber", "id", "label", "occupied", "outOfServiceReason", "patientName", "room", "status", "version" ],
         "type" : "object"
       },
       "CancelRequest" : {
@@ -339,6 +349,22 @@
             "type" : "string"
           }
         },
+        "required" : [ "code" ],
+        "type" : "object"
+      },
+      "ColumnView" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "key", "label", "type" ],
         "type" : "object"
       },
       "CompleteRequest" : {
@@ -402,6 +428,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "id" ],
         "type" : "object"
       },
       "CsrfToken" : {
@@ -446,6 +473,7 @@
             "type" : "array"
           }
         },
+        "required" : [ "demoAccount", "displayName", "id", "mustChangePassword", "role", "username", "wards" ],
         "type" : "object"
       },
       "DefineTypeRequest" : {
@@ -496,6 +524,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "displayName", "id" ],
         "type" : "object"
       },
       "ExpectedDischargeRequest" : {
@@ -510,6 +539,15 @@
           }
         },
         "required" : [ "date", "expectedVersion" ],
+        "type" : "object"
+      },
+      "HealthResponse" : {
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "status" ],
         "type" : "object"
       },
       "LabelRequest" : {
@@ -618,7 +656,7 @@
             "type" : "string"
           },
           "phone" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "procedures" : {
             "items" : {
@@ -639,6 +677,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "admissions", "dateOfBirth", "familyName", "givenName", "hospitalNumber", "id", "phone", "procedures", "registeredAt", "sex", "version" ],
         "type" : "object"
       },
       "PatientSummaryResponse" : {
@@ -665,6 +704,50 @@
             "type" : "string"
           }
         },
+        "required" : [ "dateOfBirth", "familyName", "givenName", "hospitalNumber", "id", "sex" ],
+        "type" : "object"
+      },
+      "Problem" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "errors" : {
+            "items" : {
+              "properties" : {
+                "field" : {
+                  "type" : "string"
+                },
+                "message" : {
+                  "type" : "string"
+                }
+              },
+              "required" : [ "field", "message" ],
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "instance" : {
+            "type" : "string"
+          },
+          "requestId" : {
+            "type" : "string"
+          },
+          "status" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "status" ],
         "type" : "object"
       },
       "ProcedureTypeResponse" : {
@@ -679,6 +762,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "active", "code", "name" ],
         "type" : "object"
       },
       "ProcedureView" : {
@@ -689,13 +773,13 @@
           },
           "closedAt" : {
             "format" : "date-time",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "closedBy" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "closingNote" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "code" : {
             "type" : "string"
@@ -709,7 +793,7 @@
             "type" : "string"
           },
           "instructions" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "name" : {
             "type" : "string"
@@ -732,6 +816,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "admissionId", "closedAt", "closedBy", "closingNote", "code", "dueAt", "id", "instructions", "name", "orderedAt", "orderedBy", "priority", "status", "version" ],
         "type" : "object"
       },
       "RegisterPatientRequest" : {
@@ -765,6 +850,49 @@
         },
         "type" : "object"
       },
+      "ReportResponse" : {
+        "properties" : {
+          "columns" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ColumnView"
+            },
+            "type" : "array"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "generatedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "rows" : {
+            "items" : {
+              "additionalProperties" : { },
+              "type" : "object"
+            },
+            "type" : "array"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "columns", "from", "generatedAt", "name", "notes", "rows", "title", "to" ],
+        "type" : "object"
+      },
       "RoomResponse" : {
         "properties" : {
           "id" : {
@@ -775,6 +903,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "id", "name" ],
         "type" : "object"
       },
       "StaffResponse" : {
@@ -807,6 +936,7 @@
             "type" : "array"
           }
         },
+        "required" : [ "active", "displayName", "id", "role", "username", "version", "wards" ],
         "type" : "object"
       },
       "StayView" : {
@@ -819,16 +949,17 @@
             "type" : "string"
           },
           "transferReason" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "until" : {
             "format" : "date-time",
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "ward" : {
             "type" : "string"
           }
         },
+        "required" : [ "bed", "from", "transferReason", "until", "ward" ],
         "type" : "object"
       },
       "TransferRequest" : {
@@ -910,6 +1041,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "code", "id", "name" ],
         "type" : "object"
       },
       "WardResponse" : {
@@ -941,6 +1073,7 @@
             "type" : "integer"
           }
         },
+        "required" : [ "available", "beds", "code", "id", "name", "occupied", "outOfService" ],
         "type" : "object"
       },
       "WorklistResponse" : {
@@ -959,7 +1092,7 @@
             "type" : "string"
           },
           "instructions" : {
-            "type" : "string"
+            "type" : [ "string", "null" ]
           },
           "orderId" : {
             "format" : "uuid",
@@ -985,6 +1118,7 @@
             "type" : "string"
           }
         },
+        "required" : [ "bed", "code", "dueAt", "hospitalNumber", "instructions", "orderId", "overdue", "patientName", "priority", "procedure", "version", "ward" ],
         "type" : "object"
       }
     }
@@ -1011,7 +1145,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "items" : {
                     "$ref" : "#/components/schemas/AdmissionListItem"
@@ -1021,6 +1155,16 @@
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "admission-controller" ]
@@ -1046,15 +1190,25 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
+          "201" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Created"
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "admission-controller" ]
@@ -1075,13 +1229,23 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AdmissionDetailsResponse"
                 }
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "admission-controller" ]
@@ -1110,8 +1274,18 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "admission-controller" ]
@@ -1147,8 +1321,18 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "admission-controller" ]
@@ -1177,8 +1361,18 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "admission-controller" ]
@@ -1214,15 +1408,25 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
+          "201" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Created"
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "admission-controller" ]
@@ -1258,8 +1462,18 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "admission-controller" ]
@@ -1330,13 +1544,23 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AuditPageResponse"
                 }
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "audit-controller" ]
@@ -1345,17 +1569,19 @@
     "/api/v1/auth/csrf" : {
       "get" : {
         "operationId" : "csrf",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "token",
-          "required" : true,
-          "schema" : {
-            "$ref" : "#/components/schemas/CsrfToken"
-          }
-        } ],
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "auth-controller" ]
@@ -1377,13 +1603,45 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/CurrentUserResponse"
                 }
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/logout" : {
+      "post" : {
+        "description" : "Ends the session on the server. Handled by Spring Security.",
+        "operationId" : "logout",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "auth-controller" ]
@@ -1395,13 +1653,23 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/CurrentUserResponse"
                 }
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "auth-controller" ]
@@ -1421,8 +1689,18 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "auth-controller" ]
@@ -1451,8 +1729,18 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "ward-controller" ]
@@ -1481,8 +1769,18 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "ward-controller" ]
@@ -1494,7 +1792,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "items" : {
                     "$ref" : "#/components/schemas/DoctorResponse"
@@ -1504,9 +1802,47 @@
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "staff-controller" ]
+      }
+    },
+    "/api/v1/health" : {
+      "get" : {
+        "operationId" : "readiness",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
+          }
+        },
+        "tags" : [ "health-controller" ]
       }
     },
     "/api/v1/patients" : {
@@ -1523,7 +1859,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "items" : {
                     "$ref" : "#/components/schemas/PatientSummaryResponse"
@@ -1533,6 +1869,16 @@
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "patient-controller" ]
@@ -1558,15 +1904,25 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
+          "201" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PatientSummaryResponse"
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "patient-controller" ]
@@ -1587,13 +1943,23 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PatientRecordResponse"
                 }
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "patient-controller" ]
@@ -1620,8 +1986,18 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "patient-controller" ]
@@ -1657,8 +2033,18 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "procedure-controller" ]
@@ -1694,8 +2080,18 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "procedure-controller" ]
@@ -1707,7 +2103,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "items" : {
                     "$ref" : "#/components/schemas/ProcedureTypeResponse"
@@ -1717,6 +2113,16 @@
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "procedure-controller" ]
@@ -1734,15 +2140,25 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
+          "201" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/CodeResponse"
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "procedure-controller" ]
@@ -1760,8 +2176,18 @@
           }
         } ],
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "procedure-controller" ]
@@ -1775,6 +2201,7 @@
           "name" : "name",
           "required" : true,
           "schema" : {
+            "enum" : [ "occupancy", "admissions", "length-of-stay", "procedures", "outstanding-procedures", "utilization" ],
             "type" : "string"
           }
         }, {
@@ -1799,19 +2226,45 @@
           "required" : false,
           "schema" : {
             "default" : "json",
+            "enum" : [ "json", "csv", "text", "xml" ],
             "type" : "string"
           }
         } ],
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
-                  "type" : "object"
+                  "$ref" : "#/components/schemas/ReportResponse"
+                }
+              },
+              "application/xml" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              },
+              "text/csv" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              },
+              "text/plain" : {
+                "schema" : {
+                  "type" : "string"
                 }
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "report-controller" ]
@@ -1840,15 +2293,25 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
+          "201" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Created"
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "ward-controller" ]
@@ -1876,7 +2339,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "items" : {
                     "$ref" : "#/components/schemas/StaffResponse"
@@ -1886,6 +2349,16 @@
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "staff-controller" ]
@@ -1903,15 +2376,25 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
+          "201" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Created"
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "staff-controller" ]
@@ -1940,8 +2423,18 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "staff-controller" ]
@@ -1970,8 +2463,18 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "staff-controller" ]
@@ -2000,8 +2503,18 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "staff-controller" ]
@@ -2036,8 +2549,18 @@
           }
         } ],
         "responses" : {
-          "200" : {
-            "description" : "OK"
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "staff-controller" ]
@@ -2049,7 +2572,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "items" : {
                     "$ref" : "#/components/schemas/WardResponse"
@@ -2059,6 +2582,16 @@
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "ward-controller" ]
@@ -2076,15 +2609,25 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
+          "201" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Created"
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "ward-controller" ]
@@ -2105,7 +2648,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "items" : {
                     "$ref" : "#/components/schemas/BedResponse"
@@ -2115,6 +2658,16 @@
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "ward-controller" ]
@@ -2135,7 +2688,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "items" : {
                     "$ref" : "#/components/schemas/RoomResponse"
@@ -2145,6 +2698,16 @@
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "ward-controller" ]
@@ -2171,15 +2734,25 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
+          "201" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/Created"
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Created"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "ward-controller" ]
@@ -2191,7 +2764,7 @@
         "responses" : {
           "200" : {
             "content" : {
-              "*/*" : {
+              "application/json" : {
                 "schema" : {
                   "items" : {
                     "$ref" : "#/components/schemas/WorklistResponse"
@@ -2201,6 +2774,16 @@
               }
             },
             "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
           }
         },
         "tags" : [ "procedure-controller" ]

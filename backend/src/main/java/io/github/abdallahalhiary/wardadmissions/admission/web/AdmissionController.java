@@ -31,6 +31,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,6 +42,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -62,6 +64,7 @@ class AdmissionController {
     }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     ResponseEntity<Created> admit(
             @AuthenticationPrincipal StaffPrincipal me,
             @RequestHeader(name = IDEMPOTENCY_KEY, required = false) String key,
@@ -158,6 +161,7 @@ class AdmissionController {
     }
 
     @PostMapping("/{id}/procedure-orders")
+    @ResponseStatus(HttpStatus.CREATED)
     ResponseEntity<Created> orderProcedure(
             @AuthenticationPrincipal StaffPrincipal me,
             @RequestHeader(name = IDEMPOTENCY_KEY, required = false) String key,
@@ -215,6 +219,7 @@ class AdmissionController {
             String ward,
             UUID bedId,
             String bed,
+            UUID attendingDoctorId,
             String attendingDoctor,
             Instant admittedAt,
             LocalDate expectedDischargeDate) {
@@ -231,6 +236,7 @@ class AdmissionController {
                     s.labels().ward(a.currentWard()),
                     a.currentBed().value(),
                     s.labels().bed(a.currentBed()),
+                    a.attendingDoctorId().value(),
                     s.labels().staff(a.attendingDoctorId()),
                     a.admittedAt(),
                     a.expectedDischargeDate());

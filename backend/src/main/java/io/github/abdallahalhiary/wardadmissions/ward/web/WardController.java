@@ -15,12 +15,15 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -42,6 +45,7 @@ class WardController {
     }
 
     @PostMapping("/api/v1/wards")
+    @ResponseStatus(HttpStatus.CREATED)
     ResponseEntity<Created> createWard(
             @AuthenticationPrincipal StaffPrincipal me, @Valid @RequestBody CreateWardRequest body) {
         return ApiRequests.created(
@@ -57,6 +61,7 @@ class WardController {
     }
 
     @PostMapping("/api/v1/wards/{id}/rooms")
+    @ResponseStatus(HttpStatus.CREATED)
     ResponseEntity<Created> addRoom(
             @AuthenticationPrincipal StaffPrincipal me, @PathVariable UUID id, @Valid @RequestBody NameRequest body) {
         return ApiRequests.created(
@@ -65,6 +70,7 @@ class WardController {
     }
 
     @PostMapping("/api/v1/rooms/{id}/beds")
+    @ResponseStatus(HttpStatus.CREATED)
     ResponseEntity<Created> addBed(
             @AuthenticationPrincipal StaffPrincipal me, @PathVariable UUID id, @Valid @RequestBody LabelRequest body) {
         return ApiRequests.created(
@@ -126,12 +132,12 @@ class WardController {
             String room,
             String label,
             String status,
-            String outOfServiceReason,
+            @Nullable String outOfServiceReason,
             boolean occupied,
-            UUID admissionId,
-            String patientName,
-            String hospitalNumber,
-            LocalDate expectedDischargeDate) {
+            @Nullable UUID admissionId,
+            @Nullable String patientName,
+            @Nullable String hospitalNumber,
+            @Nullable LocalDate expectedDischargeDate) {
         static BedResponse of(BedBoardEntry b) {
             return new BedResponse(
                     b.bedId().value(),

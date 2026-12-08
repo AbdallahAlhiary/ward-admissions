@@ -42,7 +42,11 @@ class ClinicalWorkflowApiTest extends ApiTest {
                 .expect(201);
         UUID admission = admitted.id();
         assertThat(admitted.header("Location")).isEqualTo("/api/v1/admissions/" + admission);
-        assertThat(nurse.get("/api/v1/admissions").expect(200).body()).contains(admission.toString());
+        JsonNode onWard = nurse.get("/api/v1/admissions").expect(200).json();
+        assertThat(onWard).hasSize(1);
+        assertThat(onWard.get(0).get("id").asString()).isEqualTo(admission.toString());
+        assertThat(onWard.get(0).get("attendingDoctorId").asString())
+                .isEqualTo(h.drHaddad.value().toString());
         assertThat(ward(nurse, h.med.value()).get("occupied").asInt()).isEqualTo(1);
 
         UUID order = doctor.postOnce(

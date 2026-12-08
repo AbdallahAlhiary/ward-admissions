@@ -7,13 +7,19 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 /** How admissions and procedure orders appear in API responses (patient record, admission details). */
 public final class ClinicalViews {
 
     private ClinicalViews() {}
 
-    public record StayView(String ward, String bed, Instant from, Instant until, String transferReason) {}
+    public record StayView(
+            String ward,
+            String bed,
+            Instant from,
+            @Nullable Instant until,
+            @Nullable String transferReason) {}
 
     public record AdmissionView(
             UUID id,
@@ -21,17 +27,17 @@ public final class ClinicalViews {
             UUID patientId,
             String status,
             Instant admittedAt,
-            String reason,
+            @Nullable String reason,
             UUID attendingDoctorId,
             String attendingDoctor,
-            UUID currentWardId,
-            String currentWard,
-            UUID currentBedId,
-            String currentBed,
+            @Nullable UUID currentWardId,
+            @Nullable String currentWard,
+            @Nullable UUID currentBedId,
+            @Nullable String currentBed,
             LocalDate expectedDischargeDate,
-            Instant dischargedAt,
-            String dischargeDisposition,
-            String dischargeNote,
+            @Nullable Instant dischargedAt,
+            @Nullable String dischargeDisposition,
+            @Nullable String dischargeNote,
             List<StayView> stays) {
 
         public static AdmissionView of(Admission a, Directory.Labels labels) {
@@ -74,10 +80,10 @@ public final class ClinicalViews {
             Instant dueAt,
             Instant orderedAt,
             String orderedBy,
-            String instructions,
-            Instant closedAt,
-            String closedBy,
-            String closingNote) {
+            @Nullable String instructions,
+            @Nullable Instant closedAt,
+            @Nullable String closedBy,
+            @Nullable String closingNote) {
 
         public static ProcedureView of(ProcedureOrder o, Directory.Labels labels) {
             return new ProcedureView(

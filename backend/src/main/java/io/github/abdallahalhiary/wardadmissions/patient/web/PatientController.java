@@ -20,6 +20,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,6 +32,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Patients: register, find, read the record (audited), correct details. */
@@ -44,6 +47,7 @@ class PatientController {
     }
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     ResponseEntity<PatientSummaryResponse> register(
             @AuthenticationPrincipal StaffPrincipal me,
             @RequestHeader(name = IDEMPOTENCY_KEY, required = false) String key,
@@ -125,7 +129,7 @@ class PatientController {
             String familyName,
             LocalDate dateOfBirth,
             Sex sex,
-            String phone,
+            @Nullable String phone,
             Instant registeredAt,
             List<AdmissionView> admissions,
             List<ProcedureView> procedures) {

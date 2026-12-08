@@ -13,6 +13,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Staff accounts (administrators) and the list of active doctors (clinicians, to pick an attending doctor). */
@@ -47,6 +49,7 @@ class StaffController {
 
     /** The new member of staff must change the initial password at first sign-in. */
     @PostMapping("/api/v1/staff")
+    @ResponseStatus(HttpStatus.CREATED)
     ResponseEntity<Created> create(
             @AuthenticationPrincipal StaffPrincipal me, @Valid @RequestBody CreateStaffRequest body) {
         StaffId id = staff.create(me.id(), body.username(), body.displayName(), body.role(), body.initialPassword());
