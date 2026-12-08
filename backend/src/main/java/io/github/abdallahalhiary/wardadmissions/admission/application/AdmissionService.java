@@ -119,8 +119,9 @@ public final class AdmissionService {
                     .notNull(command.wardId(), "wardId")
                     .throwIfInvalid();
             return support.idempotency().once(actor.id(), key, "transfer", command, support.now(), () -> {
-                Admission admission = lockForChange(command.admissionId(), command.expectedVersion());
+                Admission admission = lockForChange(command.admissionId());
                 access.require(actor, admission, ClinicalAccessPolicy::canTransfer, "transfer patients");
+                requireVersion(admission, command.expectedVersion());
                 admission.requireActive();
                 Ward ward = activeWard(command.wardId());
                 Bed from = wards.findBed(admission.currentBed()).orElseThrow();
@@ -148,8 +149,9 @@ public final class AdmissionService {
     public void changeExpectedDischarge(
             StaffId actorId, AdmissionId admissionId, long expectedVersion, LocalDate newDate) {
         support.execute(actorId, actor -> {
-            Admission admission = lockForChange(admissionId, expectedVersion);
+            Admission admission = lockForChange(admissionId);
             access.require(actor, admission, ClinicalAccessPolicy::canDirectCare, "change the care plan");
+            requireVersion(admission, expectedVersion);
             LocalDate previous = admission.expectedDischargeDate();
             Admission changed =
                     admissions.update(admission.changeExpectedDischarge(newDate, support.now(), support.zone()));
@@ -171,8 +173,9 @@ public final class AdmissionService {
     public void changeAttendingDoctor(
             StaffId actorId, AdmissionId admissionId, long expectedVersion, StaffId doctorId) {
         support.execute(actorId, actor -> {
-            Admission admission = lockForChange(admissionId, expectedVersion);
+            Admission admission = lockForChange(admissionId);
             access.require(actor, admission, ClinicalAccessPolicy::canDirectCare, "change the care plan");
+            requireVersion(admission, expectedVersion);
             StaffMember doctor = lockAttending(doctorId);
             Admission changed = admissions.update(admission.changeAttendingDoctor(doctor.id()));
             support.audit(
@@ -194,8 +197,9 @@ public final class AdmissionService {
         support.execute(actorId, actor -> {
             Checks.start().notNull(command.admissionId(), "admissionId").throwIfInvalid();
             return support.idempotency().once(actor.id(), key, "discharge", command, support.now(), () -> {
-                Admission admission = lockForChange(command.admissionId(), command.expectedVersion());
+                Admission admission = lockForChange(command.admissionId());
                 access.require(actor, admission, ClinicalAccessPolicy::canDirectCare, "discharge patients");
+                requireVersion(admission, command.expectedVersion());
                 admission.requireActive();
                 List<ProcedureOrder> pending = orders.findPendingByAdmissions(List.of(admission.id()));
                 if (!pending.isEmpty() && !command.cancelPendingProcedures()) {
@@ -232,11 +236,17 @@ public final class AdmissionService {
         });
     }
 
-    private Admission lockForChange(AdmissionId id, long expectedVersion) {
+    /**
+     * Locks the admission. The caller checks access before the version, so someone without access learns nothing
+     * about the record (not even that it changed) from the error they get.
+     */
+    private Admission lockForChange(AdmissionId id) {
         admissions.findById(id).orElseThrow(() -> new NotFoundException("admission", id));
-        Admission admission = admissions.lock(id);
-        Versioned.requireVersion("admission", id, expectedVersion, admission.version());
-        return admission;
+        return admissions.lock(id);
+    }
+
+    private static void requireVersion(Admission admission, long expectedVersion) {
+        Versioned.requireVersion("admission", admission.id(), expectedVersion, admission.version());
     }
 
     private Ward activeWard(WardId id) {

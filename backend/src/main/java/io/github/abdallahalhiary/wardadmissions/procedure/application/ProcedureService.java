@@ -109,13 +109,14 @@ public final class ProcedureService {
                                 new Complete(orderId, expectedVersion, outcomeNote),
                                 support.now(),
                                 () -> {
-                                    ProcedureOrder order = lockOrder(orderId, expectedVersion);
+                                    ProcedureOrder order = lockOrder(orderId);
                                     Admission admission = admissions.lock(order.admissionId());
                                     access.require(
                                             actor,
                                             admission,
                                             ClinicalAccessPolicy::canPerformProcedures,
                                             "record procedures");
+                                    requireVersion(order, expectedVersion);
                                     admission.requireActive();
                                     ProcedureOrder done =
                                             orders.update(order.complete(actor.id(), outcomeNote, support.now()));
@@ -143,10 +144,11 @@ public final class ProcedureService {
                                 new Cancel(orderId, expectedVersion, reason),
                                 support.now(),
                                 () -> {
-                                    ProcedureOrder order = lockOrder(orderId, expectedVersion);
+                                    ProcedureOrder order = lockOrder(orderId);
                                     Admission admission = admissions.lock(order.admissionId());
                                     access.require(
                                             actor, admission, ClinicalAccessPolicy::canDirectCare, "cancel procedures");
+                                    requireVersion(order, expectedVersion);
                                     admission.requireActive();
                                     ProcedureOrder cancelled =
                                             orders.update(order.cancel(actor.id(), reason, support.now()));
@@ -219,12 +221,15 @@ public final class ProcedureService {
      * Finds the order, then locks its admission and re-reads the order under that lock, so the version check and the
      * rules see the state that the write will replace.
      */
-    private ProcedureOrder lockOrder(ProcedureOrderId id, long expectedVersion) {
+    private ProcedureOrder lockOrder(ProcedureOrderId id) {
         ProcedureOrder order = orders.findById(id).orElseThrow(() -> new NotFoundException("procedure order", id));
         admissions.lock(order.admissionId());
-        ProcedureOrder current = orders.findById(id).orElseThrow();
-        Versioned.requireVersion("procedure order", id, expectedVersion, current.version());
-        return current;
+        return orders.findById(id).orElseThrow();
+    }
+
+    /** Checked after access, so the version of a record the caller may not see is never revealed. */
+    private static void requireVersion(ProcedureOrder order, long expectedVersion) {
+        Versioned.requireVersion("procedure order", order.id(), expectedVersion, order.version());
     }
 
     private static void requireClinical(StaffMember actor) {

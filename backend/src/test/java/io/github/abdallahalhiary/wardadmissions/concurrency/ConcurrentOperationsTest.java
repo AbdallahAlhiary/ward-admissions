@@ -106,7 +106,9 @@ class ConcurrentOperationsTest {
     void editsBasedOnTheSameVersionCannotBothWin() throws Exception {
         AdmissionId id = h.admitToMed(h.registerPatient("Lina", "Haddad"), 0);
         Map<String, Long> outcomes = race(i -> {
-            h.admissions.changeExpectedDischarge(h.drHaddad, id, 0, h.today().plusDays(1 + i));
+            // Every thread asks for a different date, none equal to the admission's current plan (today + 5), so the
+            // only possible refusal is the stale version.
+            h.admissions.changeExpectedDischarge(h.drHaddad, id, 0, h.today().plusDays(6 + i));
             return null;
         });
         assertThat(outcomes).containsEntry("OK", 1L).containsEntry("STALE_VERSION", 23L);
