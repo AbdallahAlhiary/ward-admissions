@@ -116,7 +116,7 @@ The Pages Function needs `API_ORIGIN` (the API's https origin) and
 ### Tests
 
 ```sh
-./gradlew check                          # 389 backend tests on PostgreSQL 18, 9 legacy tests
+./gradlew check                          # 398 backend tests on PostgreSQL 18, 9 legacy tests
 cd frontend && npm test                  # Vitest: UI and proxy
 cd frontend && npm run e2e               # Playwright: the shell
 JAVA_HOME=<JDK 25> scripts/proxy-e2e.sh  # the API behind the Function in wrangler, in real browsers

@@ -32,7 +32,7 @@ clients on `/actuator/health`:
 
 | Suite | Count | Time on this machine |
 | --- | --- | --- |
-| Backend (JUnit, PostgreSQL 18 in Testcontainers) | 389 | about 2 min |
+| Backend (JUnit, PostgreSQL 18 in Testcontainers) | 398 | about 2 min |
 | Original coursework (unchanged) | 9 | seconds |
 | Frontend unit (6) and proxy (16) tests (Vitest) | 22 | under 1 s |
 | Shell in a browser (Playwright) | 1 | seconds |
