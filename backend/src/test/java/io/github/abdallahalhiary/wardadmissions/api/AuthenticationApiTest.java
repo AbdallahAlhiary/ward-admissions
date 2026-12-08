@@ -56,7 +56,11 @@ class AuthenticationApiTest extends ApiTest {
         assertThat(after.json().path("user").path("id").asString()).isEqualTo(h.nurseMed.toString());
 
         browser.post("/api/v1/auth/logout", null).expect(204);
-        assertThat(browser.get("/api/v1/auth/session").expect(200).json().path("signedIn").asBoolean())
+        assertThat(browser.get("/api/v1/auth/session")
+                        .expect(200)
+                        .json()
+                        .path("signedIn")
+                        .asBoolean())
                 .isFalse();
     }
 
