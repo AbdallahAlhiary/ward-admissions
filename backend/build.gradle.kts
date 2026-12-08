@@ -54,6 +54,8 @@ tasks.withType<JavaCompile>().configureEach {
 tasks.test {
     useJUnitPlatform { excludeTags("measurement") }
     testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+    // ./gradlew :backend:test --tests '*OpenApiSpecTest' -Popenapi.update=true rewrites docs/api/openapi.json
+    providers.gradleProperty("openapi.update").orNull?.let { systemProperty("openapi.update", it) }
 }
 
 // Not part of `check`: a timed load run of the real services on PostgreSQL with the production pool size.
