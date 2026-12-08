@@ -43,6 +43,24 @@ class AuthenticationApiTest extends ApiTest {
     }
 
     @Test
+    void theAppCanAskWhetherItIsSignedInWithoutGettingAnError() {
+        ApiClient browser = browser();
+        ApiClient.Response before = browser.get("/api/v1/auth/session").expect(200);
+        assertThat(before.json().path("signedIn").asBoolean()).isFalse();
+        assertThat(before.json().path("user").isNull()).isTrue();
+
+        browser.post("/api/v1/auth/login", Map.of("username", "l.saleh", "password", PASSWORD))
+                .expect(200);
+        ApiClient.Response after = browser.get("/api/v1/auth/session").expect(200);
+        assertThat(after.json().path("signedIn").asBoolean()).isTrue();
+        assertThat(after.json().path("user").path("id").asString()).isEqualTo(h.nurseMed.toString());
+
+        browser.post("/api/v1/auth/logout", null).expect(204);
+        assertThat(browser.get("/api/v1/auth/session").expect(200).json().path("signedIn").asBoolean())
+                .isFalse();
+    }
+
+    @Test
     void theSessionIdAndTheCsrfTokenChangeAtSignInSoEarlierValuesAreWorthless() {
         ApiClient browser = browser();
         browser.get("/api/v1/auth/csrf").expect(204);

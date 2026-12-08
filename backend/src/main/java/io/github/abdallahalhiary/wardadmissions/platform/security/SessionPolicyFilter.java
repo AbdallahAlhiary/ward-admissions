@@ -27,7 +27,9 @@ final class SessionPolicyFilter extends OncePerRequestFilter {
 
     /** What someone with a temporary password may still do. */
     private static final Set<String> ALLOWED_BEFORE_PASSWORD_CHANGE =
-            Set.of("/api/v1/auth/me", "/api/v1/auth/password", "/api/v1/auth/logout", "/api/v1/auth/csrf");
+            Set.of(
+                    "/api/v1/auth/session",
+                    "/api/v1/auth/me", "/api/v1/auth/password", "/api/v1/auth/logout", "/api/v1/auth/csrf");
 
     private final Duration absoluteLifetime;
     private final AuthenticationService authentication;

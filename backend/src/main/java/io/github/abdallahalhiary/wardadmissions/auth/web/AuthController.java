@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -52,6 +53,17 @@ class AuthController {
         return CurrentUserResponse.of(authentication.currentUser(who.staffId()));
     }
 
+    /**
+     * Whether this browser is signed in, without treating "no" as an error: the app asks on every page load, and a
+     * visitor who has not signed in yet is the normal case, not a failed request.
+     */
+    @GetMapping("/session")
+    SessionResponse session(@AuthenticationPrincipal @Nullable StaffPrincipal me) {
+        return me == null
+                ? new SessionResponse(false, null)
+                : new SessionResponse(true, CurrentUserResponse.of(authentication.currentUser(me.id())));
+    }
+
     @GetMapping("/me")
     CurrentUserResponse me(@AuthenticationPrincipal StaffPrincipal me) {
         return CurrentUserResponse.of(authentication.currentUser(me.id()));
@@ -86,6 +98,8 @@ class AuthController {
             return "ChangePasswordRequest[***]";
         }
     }
+
+    record SessionResponse(boolean signedIn, @Nullable CurrentUserResponse user) {}
 
     record WardRef(UUID id, String code, String name) {}
 

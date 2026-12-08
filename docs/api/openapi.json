@@ -906,6 +906,22 @@
         "required" : [ "id", "name" ],
         "type" : "object"
       },
+      "SessionResponse" : {
+        "properties" : {
+          "signedIn" : {
+            "type" : "boolean"
+          },
+          "user" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/CurrentUserResponse"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "signedIn", "user" ],
+        "type" : "object"
+      },
       "StaffResponse" : {
         "properties" : {
           "active" : {
@@ -1691,6 +1707,34 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "An RFC 9457 problem; see docs/api.md for the codes"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/session" : {
+      "get" : {
+        "operationId" : "session",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description" : "OK"
           },
           "default" : {
             "content" : {

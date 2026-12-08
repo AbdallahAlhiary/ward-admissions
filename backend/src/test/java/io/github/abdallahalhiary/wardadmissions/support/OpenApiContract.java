@@ -119,7 +119,19 @@ class OpenApiContract {
                 if (type == null) continue;
                 for (RecordComponent component : type.getRecordComponents()) {
                     if (component.getAnnotatedType().isAnnotationPresent(Nullable.class)) {
-                        makeNullable(schema.getProperties().get(component.getName()));
+                        Schema<?> property = schema.getProperties().get(component.getName());
+                        if (property != null && property.get$ref() != null) {
+                            // A reference cannot carry a type of its own: "this object or null" is a oneOf.
+                            schema.getProperties()
+                                    .put(
+                                            component.getName(),
+                                            new Schema<>()
+                                                    .oneOf(List.of(
+                                                            new Schema<>().$ref(property.get$ref()),
+                                                            new Schema<>().types(Set.of("null")))));
+                        } else {
+                            makeNullable(property);
+                        }
                     }
                 }
             }
