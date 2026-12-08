@@ -79,7 +79,7 @@ export function SignInPage() {
 
   return (
     <div className="signin">
-      <section className="signin-intro">
+      <aside className="signin-intro" aria-label="About Ward Admissions">
         <div className="stack">
           <div className="row" style={{ fontWeight: 700, fontSize: "var(--text-md)" }}>
             <span className="brand-mark" aria-hidden="true">
@@ -101,9 +101,9 @@ export function SignInPage() {
           A portfolio project. Every patient, member of staff and record here is invented, and the system has not
           been assessed for clinical use.
         </p>
-      </section>
+      </aside>
 
-      <section className="signin-form" aria-labelledby="signin-title">
+      <main className="signin-form">
         <div>
           <div className="stack-sm">
             <h1 id="signin-title">Sign in</h1>
@@ -193,7 +193,7 @@ export function SignInPage() {
             </section>
           )}
         </div>
-      </section>
+      </main>
     </div>
   );
 }

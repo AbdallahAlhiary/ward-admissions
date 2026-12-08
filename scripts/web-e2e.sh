@@ -56,10 +56,22 @@ reset_demo() {
   curl -fs -c $jar -b $jar -X POST -H "X-XSRF-TOKEN: $token" http://localhost:4173/api/v1/demo/reset -o /dev/null
   rm -f $jar
 }
+# PLAYWRIGHT_IMAGE runs the browsers from Playwright's own Docker image (for machines that cannot download the
+# Firefox and WebKit builds), on the host network so that localhost is the same.
+playwright() {
+  if [ -n "${PLAYWRIGHT_IMAGE:-}" ]; then
+    docker run --rm --network host --ipc host -e E2E_BROWSERS -e DEMO_PASSWORD -e E2E_DB_CONTAINER -e CI \
+      -v "$PWD/..:/repo" -w /repo/frontend \
+      -v /var/run/docker.sock:/var/run/docker.sock -v "$(command -v docker):/usr/bin/docker:ro" \
+      "$PLAYWRIGHT_IMAGE" npx playwright test "$@"
+  else
+    npx playwright test "$@"
+  fi
+}
 status=0
 for browser in ${E2E_BROWSERS:-chromium}; do
   reset_demo
-  E2E_BROWSERS=$browser npx playwright test --project="$browser" "$@" || status=$?
+  E2E_BROWSERS=$browser playwright --project="$browser" "$@" || status=$?
 done
 # Every failed or throttled sign-in of the run, for diagnosing a test that could not sign in.
 docker exec $E2E_DB_CONTAINER psql -U ward -d ward_admissions -Atc \
