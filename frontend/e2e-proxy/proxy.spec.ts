@@ -32,7 +32,7 @@ test("the site and its API share one origin, and the session cookie is host-only
 
   const session = (await context.cookies()).find((c) => c.name === "__Host-WARDSESSION");
   expect(session).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax", path: "/" });
-  expect(session?.domain).toBe("localhost"); // host-only: no Domain attribute
+  expect(session?.domain).toBe(new URL(process.env.PAGES_URL ?? "https://ward-admissions.test:8788").hostname); // host-only
 
   const me = await page.evaluate(async () => (await fetch("/api/v1/auth/me")).status);
   expect(me).toBe(200);
