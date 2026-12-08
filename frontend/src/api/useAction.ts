@@ -20,8 +20,9 @@ export function useAction<TInput, TResult>({
 
   const mutation = useMutation<TResult, Error, TInput>({
     mutationFn: (input) => {
-      const body = JSON.stringify(input);
-      if (last.current?.body !== body) last.current = { body, key: newIdempotencyKey() };
+      // Actions without input (retire, return to service) stringify to undefined: compare as "".
+      const body = JSON.stringify(input) ?? "";
+      if (last.current === null || last.current.body !== body) last.current = { body, key: newIdempotencyKey() };
       return run(input, last.current.key);
     },
     onSuccess: async (result, input) => {
