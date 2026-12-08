@@ -61,7 +61,7 @@ class ReportController {
                 .header(
                         HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment()
-                                .filename(ReportExporter.fileName(table, chosen))
+                                .filename(ReportExporter.fileName(table, chosen, clock.getZone()))
                                 .build()
                                 .toString())
                 .body(file);

@@ -57,9 +57,10 @@ public abstract class ReportExporter {
         return out.toString().getBytes(StandardCharsets.UTF_8);
     }
 
-    public static String fileName(ReportTable report, Format format) {
+    /** A snapshot is named after the hospital date it was taken on, a period report after its dates. */
+    public static String fileName(ReportTable report, Format format, ZoneId zone) {
         String period = report.from() == null
-                ? LocalDate.now(java.time.ZoneOffset.UTC).toString()
+                ? LocalDate.ofInstant(report.generatedAt(), zone).toString()
                 : report.from() + "_" + report.to();
         return report.name() + "_" + period + "." + format.extension;
     }
