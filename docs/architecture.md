@@ -13,7 +13,10 @@ This document describes the target system. The notes marked *Stage 1* to
 
 ```
 Browser (React + TypeScript, static files)
-   |  HTTPS, session cookie + XSRF-TOKEN header
+   |  HTTPS to the site's own origin: session cookie + X-XSRF-TOKEN header
+   v
+Pages Function on /api/* (forwards an allow-list, adds the proxy secret)
+   |  HTTPS
    v
 Spring Boot API (Java 25)
    |  JDBC, pool of 5, as the restricted role ward_app
@@ -40,11 +43,12 @@ io.github.abdallahalhiary.wardadmissions
   procedure/    catalogue, orders, nurse worklist
   staff/        accounts, roles, ward assignments
   access/       who may see and act on which patient (one policy class)
-  audit/        append-only audit events
+  audit/        append-only audit events; the administrator's redacted view
+  auth/         sign-in, passwords, throttling, sessions ending
+  report/       operational reports and their CSV, text and XML exports
   shared/       typed errors, validation, transactions, idempotency
-  reporting/    length of stay, procedure turnaround, exports (later)
-  demo/         fictional seed data and the scheduled reset (later)
-  platform/     security, time, error handling, configuration
+  demo/         fictional seed data and the reset (demo profile only)
+  platform/     security filters, proxy gate, time, error handling, wiring
 ```
 
 Inside a feature:
@@ -66,7 +70,8 @@ from the outside.
 *Stage 3:* each port has one JDBC adapter in `infrastructure`, wired in
 `platform/wiring/CoreConfiguration`. The in-memory test doubles were removed;
 the service tests run against PostgreSQL ([ADR 0009](adr/0009-persistence-and-transactions.md)).
-REST controllers (`web`) are Stage 4. How the use cases
+*Stage 4:* the `web` layer (thin REST controllers), sign-in, reports, the
+proxy and the demo ([api.md](api.md), [security.md](security.md)). How the use cases
 work is described in [ADR 0007](adr/0007-application-core.md), and who may do
 what in [ADR 0008](adr/0008-access-model.md). Every enforced rule is listed in
 [business-rules.md](business-rules.md).
@@ -147,11 +152,16 @@ for an in-progress discharge (`FOR SHARE` in the trigger).
 - Login attempts are rate-limited per account and per address.
 
 *Stage 1:* deny-by-default chain, CSRF, session settings, security headers and
-the password encoder, covered by `ApplicationStartupTest`.
+the password encoder, covered by `ApplicationStartupTest`. *Stage 4:* sign-in,
+sessions in PostgreSQL, throttling, the proxy gate and the role matrix tested
+through HTTP; the full design is in [security.md](security.md).
 
 ## Observability
 
 Actuator health with liveness and readiness probes (only these are exposed).
 Liveness never checks the database, so an outage does not get a healthy
 process restarted; readiness includes the database.
-Logs are structured as ECS JSON when `LOG_FORMAT=ecs`.
+Logs are structured as ECS JSON when `LOG_FORMAT=ecs`. Every request gets an
+id (`X-Request-Id`, kept if the client sent a well-formed one), which appears in
+the access log line, every log line written while handling it, and every error
+response.

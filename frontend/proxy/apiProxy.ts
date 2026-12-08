@@ -59,11 +59,11 @@ export async function proxy(request: Request, env: ProxyEnv, fetchUpstream: Fetc
   if (BODY_METHODS.has(request.method)) {
     const declared = Number(request.headers.get("content-length") ?? "0");
     if (declared > MAX_BODY_BYTES) {
-      return problem(413, "PAYLOAD_TOO_LARGE", "The request body is too large.");
+      return problem(413, "CONTENT_TOO_LARGE", "The request body is too large.");
     }
     body = await request.arrayBuffer();
     if (body.byteLength > MAX_BODY_BYTES) {
-      return problem(413, "PAYLOAD_TOO_LARGE", "The request body is too large.");
+      return problem(413, "CONTENT_TOO_LARGE", "The request body is too large.");
     }
   }
 

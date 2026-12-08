@@ -1,0 +1,7 @@
+profile,cpus,memory,mode,run,seconds_to_healthy,mem_after_start_mib,mem_after_load_mib,load_errors
+default,0.5,512m,aot,1,19.5,182,220,0
+default,0.5,512m,aot,2,15.0,157,215,0
+default,1.0,512m,aot,1,7.2,152,215,0
+default,1.0,512m,aot,2,7.8,161,212,0
+demo,1.0,512m,aot,1,10.6,195,216,0
+demo,0.5,512m,aot,1,20.1,200,227,0

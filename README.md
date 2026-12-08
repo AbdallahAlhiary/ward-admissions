@@ -5,12 +5,10 @@ bed board, admit / transfer / extend / discharge, procedure orders with a nurse
 worklist, staff administration and operational reports. Java 25 and Spring Boot
 on the server, PostgreSQL for storage, React and TypeScript in the browser.
 
-> **Status:** early development. The hospital core (patients, wards and beds,
-> admissions, transfers, discharge, procedure orders, access rules and the
-> audit trail) runs on PostgreSQL and is tested there, including under
-> concurrent load. It is not yet exposed over HTTP, there is no sign-in yet, and
-> the UI is still a shell. This README describes what exists now and is
-> rewritten as features land.
+> **Status:** the back end is complete for a first release and runs locally:
+> staff sign-in, the full REST API, reports and the same-origin proxy that the
+> site will use, all tested on PostgreSQL. The browser UI is still a shell,
+> and nothing is deployed yet.
 
 The project started as **Smart Care**, a Java console application I wrote for
 an Advanced Programming module in 2026. That code is kept unchanged in
@@ -51,6 +49,22 @@ design carries into the new system.
   readiness (not liveness) follows a database outage.
 - A configurable hospital time zone (default `Asia/Amman`) for calendar rules,
   with all event times stored as UTC instants.
+- Staff sign-in with server-side sessions in PostgreSQL, CSRF protection,
+  sign-in throttling, temporary passwords, and an audit of every sign-in,
+  sign-out and refusal ([security design](docs/security.md)).
+- The REST API for everything above (42 operations), with RFC 9457 error
+  responses, request ids, idempotency keys for retries and optimistic
+  versioning ([API guide](docs/api.md), [OpenAPI](docs/api/openapi.json)).
+- Every operation tested through HTTP against every kind of user, and against
+  edited ids and request bodies.
+- Operational reports from the stored data (occupancy, admissions and
+  discharges, length of stay, procedure completion and turnaround,
+  outstanding work, bed utilisation) as JSON, CSV, text or XML.
+- The Cloudflare Pages Function that will put the API on the site's own
+  origin, with unit tests and a browser test through `wrangler pages dev`
+  ([ADR 10](docs/adr/0010-same-origin-api-and-sessions.md)).
+- A demo profile with invented patients and two weeks of history, three demo
+  accounts and a safe reset ([ADR 11](docs/adr/0011-demo-environment.md)).
 - A regression test for each defect found in the original coursework.
 - React + TypeScript shell with unit tests (Vitest) and a browser test
   (Playwright).
@@ -66,20 +80,58 @@ Requirements: JDK 25 (Gradle downloads it if missing), Docker, Node 22.
 ```sh
 ./gradlew check                    # legacy + backend tests (uses Docker for PostgreSQL)
 docker compose up -d postgres      # local database on :5432
-./gradlew :backend:bootRun         # API on :8080 (uses the `local` profile)
+./gradlew :backend:bootRun         # API on :8080 with the `local` profile
 cd frontend && npm ci && npm run dev   # UI on :5173, proxies /api and /actuator
 ```
 
-Outside the `local` profile the API needs `DATABASE_URL`, `DATABASE_USERNAME`
-and `DATABASE_PASSWORD`; there are no built-in credentials. To run migrations
-as a different (owner) role, set `SPRING_FLYWAY_USER` and
-`SPRING_FLYWAY_PASSWORD`. `HOSPITAL_ZONE` sets the hospital's time zone.
+The `local` profile uses the compose database, plain-HTTP cookie names and no
+proxy secret. To get the demo data locally as well:
+
+```sh
+SPRING_PROFILES_ACTIVE=local,demo DEMO_PASSWORD='choose a demo password' ./gradlew :backend:bootRun
+```
+
+then sign in as `demo.admin`, `demo.doctor` or `demo.nurse` with that
+password. Everything else is fictional and is reset every six hours. A
+database that has run the demo profile keeps needing it (Flyway will not start
+without the demo migration it applied); `docker compose down -v` starts clean.
+
+### Settings outside the `local` profile
+
+There are no built-in credentials or secrets; a missing one stops startup.
+
+| Variable | Needed | Meaning |
+| --- | --- | --- |
+| `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | yes | The application's (restricted) database login |
+| `SPRING_FLYWAY_USER`, `SPRING_FLYWAY_PASSWORD` | recommended | The schema owner, used only for migrations |
+| `PROXY_SHARED_SECRET` | yes | At least 32 characters; the Pages Function sends the same value |
+| `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD` | first start | Creates the first administrator with a temporary password |
+| `SPRING_PROFILES_ACTIVE=demo`, `DEMO_PASSWORD` | demo only | Seeded demo with public sign-ins |
+| `HOSPITAL_ZONE` | no | Hospital time zone, default `Asia/Amman` |
+| `LOG_FORMAT=ecs` | no | Structured JSON logs |
+
+The Pages Function needs `API_ORIGIN` (the API's https origin) and
+`PROXY_SHARED_SECRET`.
+
+### Tests
+
+```sh
+./gradlew check                          # 389 backend tests on PostgreSQL 18, 9 legacy tests
+cd frontend && npm test                  # Vitest: UI and proxy
+cd frontend && npm run e2e               # Playwright: the shell
+JAVA_HOME=<JDK 25> scripts/proxy-e2e.sh  # the API behind the Function in wrangler, in real browsers
+```
+
+`scripts/proxy-e2e.sh` starts PostgreSQL in Docker, the API in the demo
+profile and `wrangler pages dev` on loopback, runs the browser tests and stops
+everything. `PROXY_E2E_BROWSERS=chromium` limits it to the browsers that are
+installed.
 
 ## Repository layout
 
 ```
 backend/            Spring Boot API
-frontend/           React + TypeScript app
+frontend/           React + TypeScript app; functions/ and proxy/ hold the Pages Function
 legacy/smart-care/  original university submission (unchanged)
 docs/               architecture, decisions (adr/), audit of the original
 measurements/       startup and memory results under hosting limits

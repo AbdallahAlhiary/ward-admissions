@@ -29,11 +29,11 @@ for run in $(seq 1 "$runs"); do
   start=$(date +%s.%N)
   if [[ $mode == noaot ]]; then
     docker run -d --rm --name ward-measure-api --network $net --cpus "$cpus" --memory "$memory" \
-      -e DATABASE_URL=jdbc:postgresql://ward-measure-db:5432/ward_admissions -e DATABASE_USERNAME=ward -e DATABASE_PASSWORD=ward -p 18080:8080 \
+      -e DATABASE_URL=jdbc:postgresql://ward-measure-db:5432/ward_admissions -e DATABASE_USERNAME=ward -e DATABASE_PASSWORD=ward -e PROXY_SHARED_SECRET=measurement-only-secret-0123456789abcdef ${EXTRA_ENV:-} -p 18080:8080 \
       "${entry[@]}" "$image" -jar ward-admissions.jar >/dev/null
   else
     docker run -d --rm --name ward-measure-api --network $net --cpus "$cpus" --memory "$memory" \
-      -e DATABASE_URL=jdbc:postgresql://ward-measure-db:5432/ward_admissions -e DATABASE_USERNAME=ward -e DATABASE_PASSWORD=ward -p 18080:8080 \
+      -e DATABASE_URL=jdbc:postgresql://ward-measure-db:5432/ward_admissions -e DATABASE_USERNAME=ward -e DATABASE_PASSWORD=ward -e PROXY_SHARED_SECRET=measurement-only-secret-0123456789abcdef ${EXTRA_ENV:-} -p 18080:8080 \
       "$image" >/dev/null
   fi
   until curl -fs localhost:18080/actuator/health 2>/dev/null | grep -q '"UP"'; do

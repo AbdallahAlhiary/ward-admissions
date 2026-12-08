@@ -31,6 +31,7 @@ RUN java -Djarmode=tools -jar ward-admissions.jar extract --destination extracte
 RUN cd extracted && java -XX:AOTCacheOutput=app.aot \
       -Dspring.context.exit=onRefresh -Dspring.flyway.enabled=false \
       -DDATABASE_URL=jdbc:postgresql://training.invalid/none -DDATABASE_USERNAME=none -DDATABASE_PASSWORD=none \
+      -DPROXY_SHARED_SECRET=training-run-only-not-used-at-runtime-0000 \
       -jar ward-admissions.jar
 
 FROM eclipse-temurin:25-jre-noble

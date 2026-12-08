@@ -1,6 +1,6 @@
 # 10. Same-origin API through the Pages domain; server-side sessions
 
-Status: proposed for Stage 4 (design only; nothing deployed)
+Status: accepted; implemented in Stage 4 (tested locally, nothing deployed). Changes from the proposal are listed at the end.
 
 ## Context
 
@@ -122,3 +122,48 @@ the use cases, so every entry point gets them. Controllers only translate HTTP.
 - To verify at deploy time (Stage 5): `Set-Cookie` passes through the Function
   unchanged; requests without the proxy secret are refused; login works in
   Safari, Firefox and Chrome with third-party cookies blocked.
+
+## As implemented (Stage 4)
+
+Built and tested as described above, with these differences:
+
+- **Header names.** The proxy sends `X-Ward-Proxy-Auth` (the secret) and
+  `X-Ward-Client-IP` (from `CF-Connecting-IP`) instead of `X-Proxy-Auth` and
+  `X-Forwarded-For`. The API never reads any `X-Forwarded-*` header
+  (`server.forward-headers-strategy: none`), so there is no header a client
+  could spoof that the API would believe. The client address is read only
+  when the secret matched.
+- **CSRF cookie.** `__Host-XSRF-TOKEN` (`Secure`, `SameSite=Strict`, readable
+  by script), sent back in `X-XSRF-TOKEN`. Plain `XSRF-TOKEN` only in the
+  `local` profile, which runs over plain HTTP.
+- **Login abuse.** No permanent lock. A lock that only an administrator can
+  lift lets anyone who knows a username lock that person out. Instead there
+  are fixed 15-minute windows: 5 failures per username and address, 20 per
+  username from anywhere, 50 per address across usernames. Past a limit the
+  answer is 429 `LOGIN_THROTTLED` with `Retry-After`, even for the right
+  password. The attempt is counted before the password is checked, so
+  parallel guesses cannot slip past the limit. The audit action is
+  `LOGIN_THROTTLED`, not `ACCOUNT_LOCKED`.
+- **Hashing.** bcrypt (cost 10) through the delegating encoder. Argon2id was
+  not adopted: bcrypt's memory use is negligible on 512 MB and its cost is
+  already measured.
+- **Proxy checks added.** Writes are refused (403) when `Sec-Fetch-Site` is
+  not `same-origin` or `Origin` is another site; only the API's own cookies
+  are forwarded; a `Set-Cookie` with a `Domain` attribute is dropped; paths
+  outside `/api/v1/` and methods other than GET, HEAD, POST, PUT and DELETE
+  are refused without calling the API; bodies over 64 KiB get 413 at both the
+  proxy and the API; upstream redirects become 502.
+- **Verified locally, not yet in production.** `scripts/proxy-e2e.sh` runs the
+  real API behind the Function in `wrangler pages dev` (workerd, the runtime
+  Cloudflare uses) and checks sign-in, the cookie attributes, sign-out, cache
+  headers and that going around the proxy gets 404 even with a stolen
+  session cookie. It passed in Chromium. Firefox and WebKit builds could not
+  be downloaded in the build environment, so those two browsers, and the
+  real Pages deployment, are still to be checked at Stage 5.
+
+Quota facts re-checked on 2026-12-08 in Cloudflare's documentation: Functions
+requests are billed as Workers requests (100,000 a day on the free plan, reset
+at midnight UTC, error 1027 past the limit); static asset requests are free
+and unlimited when no Function runs for them; 10 ms CPU per request; 50
+subrequests per invocation; 128 MB memory per isolate; `_routes.json` allows
+up to 100 rules and `exclude` beats `include`.
