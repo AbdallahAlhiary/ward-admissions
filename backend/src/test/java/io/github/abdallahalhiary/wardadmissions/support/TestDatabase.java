@@ -44,6 +44,7 @@ public final class TestDatabase {
     public final HikariDataSource app;
     public final HikariDataSource owner;
     private final JdbcClient ownerJdbc;
+    private boolean demoCreated;
 
     private TestDatabase() {
         container = new PostgreSQLContainer(PostgresTestcontainer.IMAGE);
@@ -94,6 +95,23 @@ public final class TestDatabase {
                 container.getPassword(),
                 "ward-admissions.security.proxy.shared-secret",
                 PROXY_SECRET);
+    }
+
+    /**
+     * Like {@link #springProperties()}, but for a second database in the same container that only the demo profile
+     * uses. A demo database carries the extra demo_reset() migration, which a normal deployment refuses to start
+     * against, so it must not be the shared one.
+     */
+    public synchronized Map<String, Object> demoSpringProperties() {
+        if (!demoCreated) {
+            ownerJdbc.sql("create database ward_demo").update();
+            demoCreated = true;
+        }
+        Map<String, Object> properties = new LinkedHashMap<>(springProperties());
+        properties.put(
+                "spring.datasource.url",
+                container.getJdbcUrl().replace("/" + container.getDatabaseName(), "/ward_demo"));
+        return properties;
     }
 
     public DataSource appDataSource() {

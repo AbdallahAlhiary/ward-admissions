@@ -57,6 +57,16 @@ public final class JdbcCredentialStore implements CredentialStore {
                 .update();
     }
 
+    @Override
+    public void markSystemManaged(StaffId staffId) {
+        int updated = jdbc.sql("update staff_credential set system_managed = true where staff_id = ?")
+                .param(staffId.value())
+                .update();
+        if (updated != 1) {
+            throw new IllegalStateException("set a password before marking an account system-managed");
+        }
+    }
+
     private static Credential map(ResultSet rs, int row) throws SQLException {
         return new Credential(
                 new StaffId(uuid(rs, "id")),
