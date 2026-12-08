@@ -194,6 +194,39 @@ public final class StaffAdministrationService {
                         .toList());
     }
 
+    /**
+     * Creates the first administrator of a new deployment, from settings given once at startup. Does nothing if an
+     * active administrator already exists, so leaving the settings in place is harmless. The password is temporary,
+     * like any other an administrator sets: it must be replaced at the first sign-in.
+     *
+     * @return the new administrator, or empty when one already existed
+     */
+    public java.util.Optional<StaffId> bootstrapAdministrator(String username, String temporaryPassword) {
+        String hash = hashTemporary(temporaryPassword);
+        return support.inTransaction(() -> {
+            boolean present = staff.all().stream().anyMatch(m -> m.active() && m.role() == Role.ADMIN);
+            if (present) {
+                return java.util.Optional.<StaffId>empty();
+            }
+            StaffMember member = StaffMember.create(username, "Administrator", Role.ADMIN);
+            PasswordPolicy.check("password", temporaryPassword, member.username());
+            if (staff.findByUsername(member.username()).isPresent()) {
+                throw new BusinessRuleException(
+                        BusinessRule.USERNAME_TAKEN, "username " + member.username() + " is already in use");
+            }
+            staff.insert(member);
+            ports.credentials().setPassword(member.id(), hash, support.now(), true);
+            support.audit(
+                    member.id(),
+                    AuditAction.STAFF_CREATED,
+                    "staff",
+                    member.id(),
+                    null,
+                    Map.of("username", member.username(), "role", Role.ADMIN.name(), "bootstrap", "true"));
+            return java.util.Optional.of(member.id());
+        });
+    }
+
     public List<StaffMember> list(StaffId actorId) {
         return support.execute(actorId, actor -> {
             requireRole(actor, ClinicalAccessPolicy::canAdminister, "list staff");

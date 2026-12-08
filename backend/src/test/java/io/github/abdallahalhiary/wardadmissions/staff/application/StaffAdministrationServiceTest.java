@@ -5,6 +5,8 @@ import static io.github.abdallahalhiary.wardadmissions.support.Expect.rule;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.abdallahalhiary.wardadmissions.admission.domain.AdmissionId;
+import io.github.abdallahalhiary.wardadmissions.auth.application.LoginAttempt;
+import io.github.abdallahalhiary.wardadmissions.auth.application.SignedIn;
 import io.github.abdallahalhiary.wardadmissions.shared.domain.BusinessRule;
 import io.github.abdallahalhiary.wardadmissions.staff.domain.Role;
 import io.github.abdallahalhiary.wardadmissions.staff.domain.StaffId;
@@ -14,6 +16,25 @@ import org.junit.jupiter.api.Test;
 class StaffAdministrationServiceTest {
 
     final Hospital h = new Hospital();
+
+    @Test
+    void theFirstAdministratorIsCreatedOnceWithATemporaryPassword() {
+        assertThat(h.staffAdmin.bootstrapAdministrator("first.admin", "Temporary-Pass-77"))
+                .as("an administrator already exists")
+                .isEmpty();
+
+        h.database.reset();
+        StaffId first = h.staffAdmin
+                .bootstrapAdministrator("first.admin", "Temporary-Pass-77")
+                .orElseThrow();
+        assertThat(h.staffAdmin.bootstrapAdministrator("second.admin", "Temporary-Pass-77"))
+                .isEmpty();
+
+        SignedIn signedIn = h.auth.login(new LoginAttempt("first.admin", "Temporary-Pass-77", "192.0.2.1"));
+        assertThat(signedIn.staffId()).isEqualTo(first);
+        assertThat(signedIn.role()).isEqualTo(Role.ADMIN);
+        assertThat(signedIn.mustChangePassword()).isTrue();
+    }
 
     @Test
     void usernamesAreUnique() {

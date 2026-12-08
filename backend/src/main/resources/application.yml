@@ -81,6 +81,11 @@ ward-admissions:
     proxy:
       required: true
       shared-secret: ${PROXY_SHARED_SECRET:}
+  bootstrap:
+    # First start of a new deployment only: creates this administrator with a temporary password (see
+    # FirstAdministrator). Ignored once an administrator exists, and in the demo.
+    admin-username: ${BOOTSTRAP_ADMIN_USERNAME:}
+    admin-password: ${BOOTSTRAP_ADMIN_PASSWORD:}
   demo:
     # Turned on by the demo profile (application-demo.yml); see DemoProperties.
     enabled: false
