@@ -1,156 +1,332 @@
 # Ward Admissions
 
-Admissions and ward operations for a single hospital: patient registration, a
-bed board, admit / transfer / extend / discharge, procedure orders with a nurse
-worklist, staff administration and operational reports. Java 25 and Spring Boot
-on the server, PostgreSQL for storage, React and TypeScript in the browser.
+A web application for running the inpatient side of a single hospital. It
+covers patient registration, a live bed board, admissions and transfers
+between wards, procedure orders and the nurse worklist that carries them out,
+discharge, staff administration and operational reports. The server is Java 25
+and Spring Boot on PostgreSQL. The browser app is React and TypeScript.
 
-> **Status:** runs locally end to end: the API on PostgreSQL, the web app for
-> administrators, doctors and nurses, and the same-origin proxy the site will
-> use, tested together in Chromium, Firefox and WebKit. Nothing is deployed
-> yet.
+It is a portfolio project built on fictional data. It is not a clinical system
+and has not been assessed against any healthcare regulation (see
+[Limitations](#limitations)).
+
+**Status:** complete and tested locally: API, database, web app and the
+same-origin proxy, in Chromium, Firefox and WebKit. The free hosting setup is
+written ([`docs/deployment.md`](docs/deployment.md)) but nothing is deployed
+yet.
+
+![Bed board for a doctor, desktop](docs/screenshots/bed-board.png)
+
+## Where it came from
 
 The project started as **Smart Care**, a Java console application I wrote for
-an Advanced Programming module in 2026. That code is kept unchanged in
-[`legacy/smart-care`](legacy/smart-care) as the baseline, with its original
-tests. [`docs/legacy-audit.md`](docs/legacy-audit.md) lists what it got wrong,
-and [`docs/architecture.md`](docs/architecture.md) shows how each part of its
-design carries into the new system.
+an Advanced Programming module at university. That submission is kept
+unchanged in [`legacy/smart-care`](legacy/smart-care), with its original
+tests, and the build checks that its files still match the submitted ones byte
+for byte.
 
-## What is in place
+Running the original turned up the problems this rebuild set out to fix
+([full audit](docs/legacy-audit.md)):
 
-- Gradle build (Java 25 toolchain) with the original project as a subproject,
-  and a check that its sources still match the submitted files byte for byte.
-- Spring Boot API skeleton: deny-by-default security, CSRF, secure session
-  settings, health probes, Flyway migrations on PostgreSQL 18.
-- Architecture rules (ArchUnit) that keep the domain and use cases free of
-  framework code.
-- The hospital core in plain Java: patient registration with duplicate
-  detection, wards, rooms and beds, admit / transfer / extend / discharge,
-  procedure orders and a nurse worklist, staff and ward assignments. Every
-  change is versioned, repeat-safe and audited, and record access follows the
-  patient's ward and doctor ([business rules](docs/business-rules.md),
-  [access model](docs/adr/0008-access-model.md)).
-- The PostgreSQL schema for all of it, with constraints that back the rules
-  even if the code were wrong: no overlapping bed stays, one active admission
-  per patient, an append-only audit table.
-- PostgreSQL adapters (plain JDBC) for every repository, wired by Spring. The
-  application connects as a restricted database role that cannot change the
-  schema, delete clinical records or rewrite the audit trail; migrations run as
-  the owner ([ADR 0009](docs/adr/0009-persistence-and-transactions.md)).
-- Every service test runs against PostgreSQL 18 as that restricted role.
-  Concurrency tests on the real database: 24 simultaneous requests for the
-  last free bed produce exactly one admission, a transfer and a discharge of
-  the same patient never both apply, a procedure can never be recorded after
-  the discharge that cancelled it, and a mixed workload never deadlocks.
-- Failure and recovery tests: real database errors part-way through an
-  operation leave nothing behind, locks held too long time out as a retryable
-  conflict, data and repeat-safe requests survive an application restart, and
-  readiness (not liveness) follows a database outage.
-- A configurable hospital time zone (default `Asia/Amman`) for calendar rules,
-  with all event times stored as UTC instants.
-- Staff sign-in with server-side sessions in PostgreSQL, CSRF protection,
-  sign-in throttling, temporary passwords, and an audit of every sign-in,
-  sign-out and refusal ([security design](docs/security.md)).
-- The REST API for everything above (45 operations), with RFC 9457 error
-  responses, request ids, idempotency keys for retries and optimistic
-  versioning ([API guide](docs/api.md), [OpenAPI](docs/api/openapi.json)).
-- Every operation tested through HTTP against every kind of user, and against
-  edited ids and request bodies.
-- Operational reports from the stored data (occupancy, admissions and
-  discharges, length of stay, procedure completion and turnaround,
-  outstanding work, bed utilisation) as JSON, CSV, text or XML.
-- The Cloudflare Pages Function that will put the API on the site's own
-  origin, with unit tests and a browser test through `wrangler pages dev`
-  ([ADR 10](docs/adr/0010-same-origin-api-and-sessions.md)).
-- A demo profile with invented patients and two weeks of history, three demo
-  accounts and a safe reset ([ADR 11](docs/adr/0011-demo-environment.md)).
-- A regression test for each defect found in the original coursework.
-- The web app ([`docs/frontend.md`](docs/frontend.md)): a workspace per role,
-  a bed board that shows names only to staff who may open the record, a nurse
-  worklist ordered by what is overdue, and every workflow above, on a client
-  generated from the OpenAPI contract. It handles a sleeping server, lost
-  connections and conflicting edits without inventing progress or success,
-  and works on phones, tablets and desktops in light and dark themes.
-- Two container images, a JVM image with a JDK AOT cache and a GraalVM native
-  image, measured for startup, memory, load and database outages under
-  free-tier limits ([`measurements/`](measurements),
-  [ADR 0005](docs/adr/0005-free-hosting-topology.md)).
+| Smart Care | Ward Admissions |
+| --- | --- |
+| No login: the user picks a role from a menu and types any doctor ID | Staff accounts with server-side sessions, and every action attributed to the signed-in user |
+| The same patient could be admitted three times; end dates before start dates and 40/13/2026 were accepted | One active admission per patient and no overlapping bed stays, enforced in the service and again by PostgreSQL |
+| A procedure could be marked done twice, and after discharge | Orders close once; a discharge cancels what is still open, and a late completion is refused |
+| Data written to text files and never read back | PostgreSQL with Flyway migrations; data survives restarts |
+| XML reports built by string concatenation, broken by an `&` in a name | Reports as JSON, CSV, text and XML from proper writers, with spreadsheet formulas neutralised in CSV |
+| A letter typed at a number prompt ended the program | Validated requests with field-level errors in a consistent format |
 
-## Running it
+[`docs/architecture.md`](docs/architecture.md) shows how each part of the
+original design (the proxy that checked roles, the section/room/bed model, the
+report types) carries into the new system.
+
+## What it does
+
+There are three roles, and each gets its own workspace.
+
+- **Doctors** search and register patients, admit them to a free bed with a
+  planned discharge date, change the plan, order procedures, hand a patient
+  over to another doctor and discharge them.
+- **Nurses** work from a worklist of procedures on their wards, ordered by
+  what is overdue. They record a procedure as done (or not done, with a
+  reason), transfer patients between beds and wards, and register patients.
+- **Administrators** manage staff accounts and ward assignments, wards, rooms
+  and beds (including taking a bed out of service), the procedure catalogue,
+  operational reports and the audit trail. They never see individual patient
+  records.
+
+Who may see a patient depends on where the patient is, not only on the role:
+
+- A nurse sees patients currently on their wards. Access ends when the
+  patient leaves.
+- A doctor sees patients on their wards and patients they attend or have
+  attended.
+- A patient who has been registered but never admitted has no clinical record
+  yet, so any doctor or nurse can open and correct the registration until the
+  first admission.
+- The bed board shows names only to staff who may open the record; everyone
+  else sees an occupied bed.
+- Every record view and every refused attempt is written to an append-only
+  audit trail.
+
+The rules are listed in [`docs/business-rules.md`](docs/business-rules.md)
+and the access model in [ADR 0008](docs/adr/0008-access-model.md).
+
+| Nurse worklist (tablet width) | Admission (doctor) |
+| --- | --- |
+| ![Nurse worklist](docs/screenshots/worklist.png) | ![Admission page](docs/screenshots/admission.png) |
+
+| Reports (administrator, dark theme) | Bed board (phone) |
+| --- | --- |
+| ![Reports](docs/screenshots/reports-dark.png) | ![Bed board on a phone](docs/screenshots/bed-board-phone.png) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B["Browser<br/>React + TypeScript"] -- "HTTPS, same origin<br/>session cookie + CSRF header" --> F["Pages Function<br/>/api/* allow-list"]
+  F -- "HTTPS + shared secret" --> A["Spring Boot API<br/>Java 25"]
+  A -- "JDBC as restricted role ward_app" --> D[("PostgreSQL 18")]
+  M["Flyway, as schema owner"] -.-> D
+```
+
+- **One service, organised by feature.** Patients, wards, admissions,
+  procedures, staff, access, audit, auth and reports each have `domain`,
+  `application`, `infrastructure` and `web` layers. The domain and use cases
+  are plain Java; ArchUnit fails the build if they import Spring or JDBC
+  ([ADR 0001](docs/adr/0001-modular-monolith-on-java.md),
+  [ADR 0007](docs/adr/0007-application-core.md)).
+- **Plain JDBC** rather than JPA, so every query and lock is visible
+  ([ADR 0002](docs/adr/0002-jdbc-instead-of-jpa.md)).
+- **A restricted database role.** The application connects as `ward_app`,
+  which cannot change the schema, delete clinical records or rewrite the audit
+  trail. Migrations run as the owner
+  ([ADR 0009](docs/adr/0009-persistence-and-transactions.md)).
+- **Same-origin API.** The browser only talks to the site's own host. A
+  Cloudflare Pages Function forwards an allow-list of `/api` paths and headers
+  to the API with a shared secret, so cookies are first-party and the API
+  answers 404 to anyone else
+  ([ADR 0010](docs/adr/0010-same-origin-api-and-sessions.md)).
+- **A typed client.** The browser's API client is generated from the OpenAPI
+  contract, and a check fails when they drift apart
+  ([ADR 0012](docs/adr/0012-web-app.md), [`docs/frontend.md`](docs/frontend.md)).
+
+### Data model
+
+```mermaid
+erDiagram
+  ward ||--o{ room : has
+  room ||--o{ bed : has
+  staff_member }o--o{ ward : "assigned via staff_ward"
+  patient ||--o{ admission : has
+  staff_member ||--o{ admission : attends
+  admission ||--|{ bed_stay : "moves through"
+  bed ||--o{ bed_stay : hosts
+  admission ||--o{ procedure_order : has
+  procedure_type ||--o{ procedure_order : "ordered as"
+  staff_member ||--o| staff_credential : "signs in with"
+```
+
+Alongside these are `audit_event` (append-only), `idempotency_record`,
+`login_throttle`, Spring Session's tables and `system_setting`. The schema is
+in [`backend/src/main/resources/db/migration`](backend/src/main/resources/db/migration).
+
+### Rules the database enforces as well
+
+The services check every rule first, so users get a clear message. The
+database checks the important ones again, so a bug or a race cannot break
+them:
+
+- one active admission per patient (partial unique index);
+- no two stays in the same bed at overlapping times (`EXCLUDE` constraint on
+  a time range);
+- a bed belongs to its room's ward, and a stay to its bed's ward (composite
+  foreign keys);
+- no procedure change on a discharged admission, and no discharge with
+  procedures still pending (triggers, one of them deferred);
+- the audit trail refuses `UPDATE`, `DELETE` and `TRUNCATE`.
+
+### Concurrency
+
+- Admitting and transferring lock the chosen bed, so 24 simultaneous requests
+  for the last free bed produce exactly one admission
+  ([ADR 0003](docs/adr/0003-bed-allocation-locking.md)).
+- Every record carries a version. An edit based on stale data is refused with
+  409, and the app asks the user to reload rather than overwrite someone
+  else's change.
+- Every write carries an idempotency key, so a double click or a retry after
+  a dropped connection applies once and returns the first result.
+- Lock and statement timeouts turn a stuck lock into a retryable conflict
+  rather than a hung request.
+
+Each of these has a test against a real PostgreSQL 18, including a transfer
+racing a discharge, a procedure completion racing the discharge that cancels
+it, and a mixed workload that must never deadlock.
+
+## Security
+
+- Staff sign in with a username and password (bcrypt). Sessions live in
+  PostgreSQL behind a `Secure`, `HttpOnly`, `SameSite=Lax` `__Host-` cookie,
+  and the session id changes at sign-in. Deactivating an account or resetting
+  its password ends all of its sessions at once.
+- CSRF protection uses a cookie-to-header token. Repeated failed sign-ins are
+  slowed per account and per address. Passwords set by an administrator are
+  temporary and must be changed at the next sign-in.
+- Authorization is checked inside each use case, not only in controllers, and
+  every endpoint is tested as every role and with edited ids and bodies.
+- All SQL is parameterised. Errors follow RFC 9457 and never contain stack
+  traces or SQL.
+- The site sends a strict Content Security Policy (no inline scripts) and
+  refuses framing. No session token or patient data is kept in browser
+  storage.
+
+Details, including known gaps, are in [`docs/security.md`](docs/security.md).
+
+## Tests
+
+These are the results of the latest local run, on 10 December 2026:
+
+| Suite | What it covers | Result |
+| --- | --- | --- |
+| Backend (JUnit, Testcontainers) | Domain rules, every use case on PostgreSQL 18 as the restricted role, schema constraints, concurrency, failures and restarts, every endpoint as every role, OpenAPI contract | 415 passed |
+| Legacy (JUnit) | The original coursework's 9 tests, unchanged | 9 passed |
+| Frontend (Vitest) | App logic and the Pages Function | 36 passed |
+| Browser journeys (Playwright) | Every role's workflows, failures, conflicts and accessibility against the real API and database | 28 tests per browser, 84 passed |
+| Proxy journeys (Playwright) | The built app behind the Function in `wrangler pages dev` over HTTPS: cookies, CSRF, headers, caching, no open proxy | 11 tests per browser, 33 passed |
+
+GitHub Actions runs the same suites (`.github/workflows/ci.yml`). It has not
+run yet, because the repository has not been pushed.
+
+Playwright's WebKit is close to Safari's engine but is not Safari, so real
+Safari on macOS and iOS has not been tested.
+
+## Running it locally
 
 Requirements: JDK 25 (Gradle downloads it if missing), Docker, Node 22.
 
 ```sh
-./gradlew check                    # legacy + backend tests (uses Docker for PostgreSQL)
-docker compose up -d postgres      # local database on :5432
-./gradlew :backend:bootRun         # API on :8080 with the `local` profile
-cd frontend && npm ci && npm run dev   # UI on :5173, proxies /api and /actuator
+./gradlew check                        # backend + legacy tests (Docker provides PostgreSQL)
+docker compose up -d postgres          # local database on :5432
+./gradlew :backend:bootRun             # API on :8080 with the `local` profile
+cd frontend && npm ci && npm run dev   # app on :5173, forwards /api to :8080
 ```
 
-The `local` profile uses the compose database, plain-HTTP cookie names and no
-proxy secret. To get the demo data locally as well:
+To run with the demo data and demo accounts:
 
 ```sh
 SPRING_PROFILES_ACTIVE=local,demo DEMO_PASSWORD='choose a demo password' ./gradlew :backend:bootRun
 ```
 
-then sign in as `demo.admin`, `demo.doctor` or `demo.nurse` with that
-password. Everything else is fictional and is reset every six hours. A
-database that has run the demo profile keeps needing it (Flyway will not start
-without the demo migration it applied); `docker compose down -v` starts clean.
+Then sign in as `demo.admin`, `demo.doctor` or `demo.nurse` with that
+password. A database that has run the demo profile needs it from then on;
+`docker compose down -v` starts clean.
 
-### Settings outside the `local` profile
+Browser tests:
 
-There are no built-in credentials or secrets; a missing one stops startup.
+```sh
+JAVA_HOME=<JDK 25> scripts/web-e2e.sh     # every role's journeys
+JAVA_HOME=<JDK 25> scripts/proxy-e2e.sh   # the built app behind the Function, over HTTPS
+```
+
+Both start PostgreSQL in Docker and the API in the demo profile, and stop
+everything afterwards. `E2E_BROWSERS` and `PROXY_E2E_BROWSERS` choose
+browsers. `PLAYWRIGHT_IMAGE=mcr.microsoft.com/playwright:v1.65.2-noble` runs
+them in Playwright's Docker image instead of a local install. Without that
+image, the proxy test needs `ward-admissions.test` to resolve to `127.0.0.1`.
+
+### Settings
+
+There are no built-in credentials. A missing required setting stops startup.
 
 | Variable | Needed | Meaning |
 | --- | --- | --- |
-| `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | yes | The application's (restricted) database login |
+| `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | yes | The application's restricted database login |
 | `SPRING_FLYWAY_USER`, `SPRING_FLYWAY_PASSWORD` | recommended | The schema owner, used only for migrations |
 | `PROXY_SHARED_SECRET` | yes | At least 32 characters; the Pages Function sends the same value |
-| `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD` | first start | Creates the first administrator with a temporary password |
-| `SPRING_PROFILES_ACTIVE=demo`, `DEMO_PASSWORD` | demo only | Seeded demo with public sign-ins |
+| `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD` | first start | Creates the first administrator, with a temporary password |
+| `SPRING_PROFILES_ACTIVE=demo`, `DEMO_PASSWORD` | demo only | Fictional hospital with public sign-ins |
 | `HOSPITAL_ZONE` | no | Hospital time zone, default `Asia/Amman` |
 | `LOG_FORMAT=ecs` | no | Structured JSON logs |
 
-The Pages Function needs `API_ORIGIN` (the API's https origin) and
-`PROXY_SHARED_SECRET`.
+## Free hosting
 
-### Tests
+The intended deployment costs nothing and needs no payment card:
 
-```sh
-./gradlew check                          # 402 backend tests on PostgreSQL 18, 9 legacy tests
-cd frontend && npm test                  # Vitest: app logic and the Pages Function
-cd frontend && npm run api:check         # generated client matches docs/api/openapi.json
-JAVA_HOME=<JDK 25> scripts/web-e2e.sh    # every role's journeys in real browsers
-JAVA_HOME=<JDK 25> scripts/proxy-e2e.sh  # the built app behind the Function in wrangler, over HTTPS
-```
+- **Cloudflare Pages** serves the app and runs the `/api` Function. Static
+  files do not sleep.
+- **Render** (free web service) runs the API from `backend/Dockerfile`, a JVM
+  image with an ahead-of-time class cache.
+- **Neon** (free plan) hosts PostgreSQL.
 
-Both browser scripts start PostgreSQL in Docker and the API in the demo
-profile, run Playwright in Chromium, Firefox and WebKit, and stop everything
-afterwards. `E2E_BROWSERS` / `PROXY_E2E_BROWSERS` pick browsers, and
-`PLAYWRIGHT_IMAGE=mcr.microsoft.com/playwright:v1.65.2-noble` runs them from
-Playwright's Docker image instead of a local install. Without that image,
-the proxy test needs `ward-admissions.test` to resolve to `127.0.0.1` (one
-line in `/etc/hosts`).
+Render's free services sleep after 15 minutes without traffic, so the first
+visit after a quiet spell waits about a minute while the API starts. The app
+says so instead of showing an error, and keeps checking until the API
+answers. Neon also pauses after 5 minutes idle and resumes on the next query.
+
+Setup steps, limits and the reasons for each choice are in
+[`docs/deployment.md`](docs/deployment.md) and
+[ADR 0005](docs/adr/0005-free-hosting-topology.md). Startup and memory were
+measured under free-tier CPU and memory limits in
+[`measurements/`](measurements).
+
+## The demo
+
+The `demo` profile seeds a fictional hospital with two weeks of history and
+three public accounts, one per role
+([ADR 0011](docs/adr/0011-demo-environment.md)). It resets every six hours,
+and at startup if the data is older than that, because a sleeping free
+service misses its scheduled resets. The demo administrator can also reset it,
+at most every 5 minutes. Each client address may make 30 changes a minute.
+Only invented data may be entered.
+
+## Limitations
+
+- Not a clinical system. There are no clinical notes, medications, results,
+  billing or integrations, and no assessment against any healthcare
+  regulation.
+- Single hospital and single time zone.
+- No multi-factor sign-in and no self-service password reset (an
+  administrator resets passwords).
+- The demo write limit is kept in memory, per instance.
+- Tested in Playwright's Chromium, Firefox and WebKit, not in real Safari.
+- A free Render instance's CPU share is not published, so the real cold start
+  is only known once deployed.
+- Java dependencies have not been scanned against a vulnerability database
+  yet; Dependabot is configured to watch them once the repository is on
+  GitHub. `npm audit` reports no known vulnerabilities.
+
+## Documentation
+
+- [Architecture](docs/architecture.md), [business rules](docs/business-rules.md),
+  [API guide](docs/api.md) and [OpenAPI](docs/api/openapi.json)
+- [Security](docs/security.md), [web app](docs/frontend.md),
+  [deployment](docs/deployment.md), [audit of the original](docs/legacy-audit.md)
+- Decisions ([`docs/adr`](docs/adr)):
+  1. [Modular monolith on Java](docs/adr/0001-modular-monolith-on-java.md)
+  2. [JDBC instead of JPA](docs/adr/0002-jdbc-instead-of-jpa.md)
+  3. [Bed allocation locking](docs/adr/0003-bed-allocation-locking.md)
+  4. [Session authentication](docs/adr/0004-session-authentication.md)
+  5. [Free hosting](docs/adr/0005-free-hosting-topology.md)
+  6. [Legacy baseline](docs/adr/0006-legacy-baseline.md)
+  7. [Application core](docs/adr/0007-application-core.md)
+  8. [Access model](docs/adr/0008-access-model.md)
+  9. [Persistence and transactions](docs/adr/0009-persistence-and-transactions.md)
+  10. [Same-origin API and sessions](docs/adr/0010-same-origin-api-and-sessions.md)
+  11. [Demo environment](docs/adr/0011-demo-environment.md)
+  12. [Web app](docs/adr/0012-web-app.md)
 
 ## Repository layout
 
 ```
-backend/            Spring Boot API
+backend/            Spring Boot API, migrations, Dockerfile
 frontend/           React + TypeScript app; functions/ and proxy/ hold the Pages Function
-legacy/smart-care/  original university submission (unchanged)
-docs/               architecture, decisions (adr/), audit of the original
-measurements/       startup and memory results under hosting limits
-scripts/            measurement and outage scripts
+legacy/smart-care/  the original coursework, unchanged
+docs/               architecture, decisions, deployment, screenshots
+measurements/       startup and memory under hosting limits
+scripts/            browser test, measurement and outage scripts
+render.yaml         Render Blueprint for the API
 ```
-
-## Not a clinical system
-
-This is a portfolio project. It runs on fictional data only. It has not been
-assessed against any healthcare regulation and must not be used with real
-patient information.
 
 ---
 

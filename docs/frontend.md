@@ -125,7 +125,7 @@ can be switched; both were checked with axe for WCAG 2.2 AA contrast.
 | --- | --- | --- |
 | `npm test` (Vitest) | fetch wrapper and error mapping, retry rules, idempotency keys, date and duration formatting, worklist ordering, bed filters, the Pages Function | 20 app + 16 Function |
 | `scripts/web-e2e.sh` (Playwright) | full journeys per role against the API and PostgreSQL: register, admit, transfer, order, complete, discharge, staff and ward administration, demo reset, conflicts between two users, a lost connection, a slow server, accessibility (axe, keyboard, phone and tablet widths, both themes) | 28 per browser |
-| `scripts/proxy-e2e.sh` (Playwright) | the built app behind the Function in `wrangler pages dev` on `https://ward-admissions.test`: cookie attributes, sign-in and sign-out, an expired session, a forged CSRF token, a role refusal, a cross-site write, direct access to the API, caching headers | 10 per browser |
+| `scripts/proxy-e2e.sh` (Playwright) | the built app behind the Function in `wrangler pages dev` on `https://ward-admissions.test`: cookie attributes, sign-in and sign-out, an expired session, a forged CSRF token, a role refusal, a cross-site write, direct access to the API, caching headers, the site's security headers | 11 per browser |
 
 Both browser suites start their own PostgreSQL in Docker and fail on any
 console error or unexpected HTTP error. They run in Chromium, Firefox and

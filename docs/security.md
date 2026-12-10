@@ -220,7 +220,7 @@ documentation on 2026-12-08):
 Function in `wrangler pages dev` over HTTPS on `ward-admissions.test` (a
 production-like hostname, so the real `__Host-` cookie names and the Secure
 flag are in use), runs the API in the demo profile behind it, and drives
-Chromium, Firefox and WebKit through it. All 10 tests pass in all three:
+Chromium, Firefox and WebKit through it. All 11 tests pass in all three:
 
 - the session and CSRF cookies are `Secure` and host-only, the session
   cookie is also `HttpOnly` and `SameSite=Lax`, and neither value appears in
@@ -235,7 +235,10 @@ Chromium, Firefox and WebKit through it. All 10 tests pass in all three:
   (`CROSS_SITE_REQUEST`) and never reaches the API;
 - API answers carry `Cache-Control: no-store` and no CORS headers (that a
   redirect from the API becomes a 502 is covered by the unit tests);
-- calling the API directly, even with a valid session cookie, gets 404.
+- calling the API directly, even with a valid session cookie, gets 404;
+- the site's pages carry the Content Security Policy from `public/_headers`
+  (no inline scripts, no framing, `connect-src 'self'`) and are not cached
+  long-term, while hashed assets are cached as immutable.
 
 WebKit in Playwright is not Safari, so the hosted site still needs a check in
 real Safari on iOS and macOS. Running Firefox and WebKit needed Playwright's
