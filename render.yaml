@@ -1,0 +1,43 @@
+# Render Blueprint for the API: one free Docker web service. Nothing here is applied until someone creates a
+# Blueprint from this file in the Render dashboard; see docs/deployment.md for the order of steps.
+#
+# The database is not on Render (its free database is deleted after 30 days). It is a Neon free project, and the
+# connection settings are entered by hand when the Blueprint is created (sync: false), so no credential is in Git.
+services:
+  - type: web
+    name: ward-admissions-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    # Liveness, not readiness: Render polls this while the service is awake, and a readiness check would query the
+    # database every time, which keeps Neon's compute from ever suspending.
+    healthCheckPath: /actuator/health/liveness
+    autoDeployTrigger: "off"
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: demo
+      - key: LOG_FORMAT
+        value: ecs
+      - key: HOSPITAL_ZONE
+        value: Asia/Amman
+      # jdbc:postgresql://<Neon host>/<database>?sslmode=require (the direct host, not the -pooler one)
+      - key: DATABASE_URL
+        sync: false
+      # A login role inside ward_app, created once by hand (docs/deployment.md)
+      - key: DATABASE_USERNAME
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      # The Neon owner role, used only by Flyway at startup
+      - key: SPRING_FLYWAY_USER
+        sync: false
+      - key: SPRING_FLYWAY_PASSWORD
+        sync: false
+      # At least 32 characters; the Pages project gets the same value
+      - key: PROXY_SHARED_SECRET
+        generateValue: true
+      # The shared demo password, which the demo build also shows on the sign-in page
+      - key: DEMO_PASSWORD
+        sync: false

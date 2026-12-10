@@ -1,0 +1,9 @@
+# Cloudflare Pages project for the web app and its /api proxy (functions/api/[[path]].ts).
+# Deployed by direct upload of a locally tested build:  npm run build && npx wrangler pages deploy
+# API_ORIGIN and PROXY_SHARED_SECRET are not kept here. Set both as encrypted variables:
+#   npx wrangler pages secret put API_ORIGIN          (for example https://ward-admissions-api.onrender.com)
+#   npx wrangler pages secret put PROXY_SHARED_SECRET (the same value as the API's)
+name = "ward-admissions"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-01"
+send_metrics = false

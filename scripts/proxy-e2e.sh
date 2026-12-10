@@ -46,7 +46,7 @@ wait_for http://127.0.0.1:8081/actuator/health/readiness "The API"
 
 cd frontend
 VITE_DEMO_PASSWORD= npm run -s build
-WRANGLER_SEND_METRICS=false setsid npx wrangler pages dev dist --port 8788 --ip 127.0.0.1 --local-protocol https \
+WRANGLER_SEND_METRICS=false setsid npx wrangler pages dev --port 8788 --ip 127.0.0.1 --local-protocol https \
   --binding API_ORIGIN=http://127.0.0.1:8081 --binding PROXY_SHARED_SECRET="$secret" \
   > ../build/proxy-e2e-pages.log 2>&1 &
 pids+=($!)

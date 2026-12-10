@@ -14,7 +14,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "test:proxy-e2e": "playwright test --config playwright.proxy.config.ts",
-    "pages:dev": "wrangler pages dev dist --port 8788",
+    "pages:dev": "wrangler pages dev --port 8788",
+    "pages:deploy": "wrangler pages deploy",
     "api:generate": "node scripts/generate-api.mjs",
     "api:check": "node scripts/generate-api.mjs --check"
   },
