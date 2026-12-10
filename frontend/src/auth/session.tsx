@@ -56,8 +56,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(
     () =>
-      onSessionEnded((code) => {
-        endSession(code === "SESSION_EXPIRED" ? "expired" : "signed-out", location.pathname + location.search);
+      onSessionEnded(() => {
+        // Any 401 here means the session ended without this user signing out: it expired, an administrator
+        // deactivated the account or reset its password, or the demo was reset. The code alone cannot tell them
+        // apart reliably: when several requests are in flight, the first one back may only say
+        // AUTHENTICATION_REQUIRED because another request already found the session expired and removed it.
+        // Several requests can also end here one after another; the sign-in page then keeps its "next".
+        const next =
+          location.pathname === "/sign-in"
+            ? (new URLSearchParams(location.search).get("next") ?? undefined)
+            : location.pathname + location.search;
+        endSession("expired", next);
       }),
     [endSession, location.pathname, location.search],
   );
