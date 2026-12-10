@@ -1,8 +1,9 @@
 # 5. Free hosting: Cloudflare Pages, Render and Neon
 
-Status: proposed. The measurements below are done; a controlled test deploy on
-Render is still needed, because Render does not publish the CPU share of a free
-instance.
+Status: accepted for the first deployment, with the JVM + AOT image. Free-tier
+terms rechecked 2026-12-10. Render still does not publish the CPU share of a
+free instance, so the real cold start will only be known after the first
+deploy. Step-by-step setup is in [`docs/deployment.md`](../deployment.md).
 
 ## Context
 
@@ -69,5 +70,13 @@ deploy shows the real CPU share.
 - One free Render service awake all month would use about 744 of the 750
   workspace hours. Sleep keeps real use far lower, but other free services in
   the same workspace draw from the same 750 hours.
+- Render's health check uses the liveness probe, which does not touch the
+  database, so health checks alone never keep Neon awake. While the API is
+  awake its hourly housekeeping (expired sessions, old idempotency records)
+  does wake Neon briefly; once Render puts the API to sleep nothing runs, and
+  Neon scales to zero after 5 minutes.
+- The free Pages Function quota (100,000 requests a day, shared with any
+  Workers on the account) is far above what a portfolio demo needs. Static
+  files do not count against it.
 - If Render or Neon change their free tiers, the same images and migrations
   run on any container host and any PostgreSQL.
