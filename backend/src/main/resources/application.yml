@@ -94,6 +94,8 @@ ward-admissions:
     password: ${DEMO_PASSWORD:}
     reset-cron: ${DEMO_RESET_CRON:0 0 */6 * * *}
     minimum-reset-interval: 5m
+    # A service that slept through its scheduled resets starts fresh if its data is older than this.
+    maximum-age: ${DEMO_MAX_AGE:6h}
     writes-per-minute: 30
   hospital:
     # Rules that depend on "today" (planned discharge dates, ages) use the hospital's calendar. Event times are

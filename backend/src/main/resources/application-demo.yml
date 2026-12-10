@@ -1,5 +1,5 @@
 # The public demo: fictional data only. Adds the migration that installs demo_reset(), seeds an empty database,
-# resets it every six hours, and limits writes per client address. DEMO_PASSWORD is required.
+# resets it every six hours (and at startup if older than that), and limits writes per client address. DEMO_PASSWORD is required.
 spring:
   flyway:
     locations: classpath:db/migration,classpath:db/demo

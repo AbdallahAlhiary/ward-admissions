@@ -171,6 +171,31 @@ class DemoApiTest {
         signIn("demo.doctor", nextAddress());
     }
 
+    @Test
+    void aRestartKeepsRecentDemoDataAndRemembersTheLastReset() {
+        ApiClient nurse = signIn("demo.nurse");
+        nurse.postOnce(
+                        "/api/v1/patients",
+                        Map.of(
+                                "givenName",
+                                "Visitor",
+                                "familyName",
+                                "Entry",
+                                "dateOfBirth",
+                                "1990-01-01",
+                                "sex",
+                                "UNKNOWN"))
+                .expect(201);
+        long patients = count("select count(*) from patient");
+
+        demo.prepareAtStartup(); // as on a restart a few minutes after the last reset
+
+        assertThat(count("select count(*) from patient")).isEqualTo(patients);
+        assertThat(count("select count(*) from audit_event where action = 'DEMO_RESET'"))
+                .isEqualTo(1);
+        assertThat(demo.status().lastReset()).isNotNull();
+    }
+
     private ApiClient signIn(String username) {
         return signIn(username, nextAddress());
     }

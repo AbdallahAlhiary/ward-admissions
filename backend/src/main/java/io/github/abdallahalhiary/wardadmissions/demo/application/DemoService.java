@@ -16,9 +16,12 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Puts the demo back to its starting state: every table emptied and seeded again, in one transaction, so a visitor
- * sees either the old data or the new, never half of each. Runs on a schedule, when a demo database is found empty at
- * startup, and when the demo administrator asks (at most once per {@code minimumInterval}, so the button cannot be
+ * sees either the old data or the new, never half of each. Runs on a schedule, at startup when the database is empty
+ * or its data is older than {@code maximumAge}, and when the demo administrator asks (at most once per {@code minimumInterval}, so the button cannot be
  * used to keep the database busy). Every session ends with a reset, because the accounts are created again.
+ *
+ * <p>The startup check matters on a free host that puts the service to sleep: a sleeping service misses its scheduled
+ * resets, and without it a visitor arriving after a quiet week would find a week-old hospital.
  */
 public final class DemoService {
 
@@ -35,26 +38,42 @@ public final class DemoService {
     private final DemoSeeder seeder;
     private final String password;
     private final Duration minimumInterval;
+    private final Duration maximumAge;
     private final AtomicReference<Instant> lastReset = new AtomicReference<>();
 
     public DemoService(
-            UseCaseSupport support, DemoData data, DemoSeeder seeder, String password, Duration minimumInterval) {
+            UseCaseSupport support,
+            DemoData data,
+            DemoSeeder seeder,
+            String password,
+            Duration minimumInterval,
+            Duration maximumAge) {
         this.support = support;
         this.data = data;
         this.seeder = seeder;
         this.password = password;
         this.minimumInterval = minimumInterval;
+        this.maximumAge = maximumAge;
     }
 
     public Status status() {
         return new Status(DemoSeeder.accounts(), lastReset.get());
     }
 
-    public void seedIfEmpty() {
+    /** Seeds an empty database, and resets one whose data is older than {@code maximumAge}. */
+    public void prepareAtStartup() {
         boolean empty = support.inTransaction(data::empty);
-        if (empty) {
+        Instant previous = support.inTransaction(data::lastReset).orElse(null);
+        if (empty || isStale(previous, support.now(), maximumAge)) {
             reset(Trigger.STARTUP);
+        } else {
+            lastReset.compareAndSet(null, previous);
         }
+    }
+
+    /** No reset on record, or the last one is more than {@code maximumAge} before {@code now}. */
+    static boolean isStale(Instant lastReset, Instant now, Duration maximumAge) {
+        return lastReset == null || lastReset.plus(maximumAge).isBefore(now);
     }
 
     public void resetOnSchedule() {

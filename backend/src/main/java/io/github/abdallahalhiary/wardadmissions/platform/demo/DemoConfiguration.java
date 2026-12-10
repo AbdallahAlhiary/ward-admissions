@@ -96,10 +96,11 @@ public class DemoConfiguration {
                 new JdbcDemoData(jdbc),
                 new DemoSeeder(services),
                 properties.password(),
-                properties.minimumResetInterval());
+                properties.minimumResetInterval(),
+                properties.maximumAge());
     }
 
-    /** Fails startup if the database lacks the demo function (the profile is half applied), then seeds if empty. */
+    /** Fails startup if the database lacks the demo function (the profile is half applied), then seeds or refreshes. */
     @Bean
     ApplicationRunner demoStartup(DemoService demo, JdbcClient jdbc) {
         return args -> {
@@ -110,7 +111,7 @@ public class DemoConfiguration {
                 throw new IllegalStateException(
                         "demo_reset() is missing: the demo profile must migrate with classpath:db/demo as well");
             }
-            demo.seedIfEmpty();
+            demo.prepareAtStartup();
         };
     }
 

@@ -33,7 +33,10 @@ A `demo` Spring profile, off by default.
   patients waiting, some overdue procedures, enough discharges for the
   reports.
 - **Reset.** Every six hours (`DEMO_RESET_CRON`, hospital time), on startup if
-  the database is empty, and on request by the demo administrator, at most
+  the database is empty or the last reset in the audit trail is more than six
+  hours old (`DEMO_MAX_AGE`; a free host that puts the service to sleep skips
+  the scheduled runs, so the next visitor would otherwise find days-old data),
+  and on request by the demo administrator, at most
   every 5 minutes. A reset empties every table and seeds again **in one
   transaction**, so visitors see the old state or the new, never a mix. It
   ends every session, because the accounts are recreated.
