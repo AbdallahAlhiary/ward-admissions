@@ -85,3 +85,18 @@ test("paths outside the API are not proxied", async ({ request }) => {
   const health = await request.get("/api/v1/../../actuator/health");
   expect(await health.text()).not.toContain('"status"');
 });
+
+test("the site's pages carry a content security policy, cannot be framed, and hashed assets are cached", async ({ request }) => {
+  for (const path of ["/", "/beds"]) {
+    const page = await request.get(path);
+    expect(page.status()).toBe(200);
+    const csp = page.headers()["content-security-policy"] ?? "";
+    expect(csp).toContain("script-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(page.headers()["x-content-type-options"]).toBe("nosniff");
+    expect(page.headers()["cache-control"] ?? "").not.toContain("immutable");
+  }
+  const html = await (await request.get("/")).text();
+  const script = html.match(/src="(\/assets\/[^"]+\.js)"/)![1]!;
+  expect((await request.get(script)).headers()["cache-control"]).toContain("immutable");
+});
