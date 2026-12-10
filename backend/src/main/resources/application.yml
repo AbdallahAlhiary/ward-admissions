@@ -55,6 +55,8 @@ spring:
     enabled: false
 
 server:
+  # Render tells a web service which port to listen on in PORT; locally it is 8080.
+  port: ${PORT:8080}
   shutdown: graceful
   # Forwarded headers are not trusted: anyone can send X-Forwarded-For. The client address for throttling comes from
   # the proxy-authenticated X-Ward-Client-IP header (see ProxyGateFilter).
