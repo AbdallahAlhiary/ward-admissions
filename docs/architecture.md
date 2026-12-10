@@ -7,9 +7,6 @@ staff and the audit trail live there. Clinical records, pharmacy and billing
 do not. The browser side is described in [frontend.md](frontend.md) and
 [ADR 0012](adr/0012-web-app.md).
 
-This document describes the target system. The notes marked *Stage 1* to
-*Stage 3* say what exists today.
-
 ## Runtime
 
 ```
@@ -67,12 +64,10 @@ controller, fails the build. The application layer is held to the same rule as
 the domain: no Spring, no JDBC. Services are plain classes that Spring will wire
 from the outside.
 
-*Stage 2:* the `domain` and `application` layers of every feature exist.
-*Stage 3:* each port has one JDBC adapter in `infrastructure`, wired in
-`platform/wiring/CoreConfiguration`. The in-memory test doubles were removed;
-the service tests run against PostgreSQL ([ADR 0009](adr/0009-persistence-and-transactions.md)).
-*Stage 4:* the `web` layer (thin REST controllers), sign-in, reports, the
-proxy and the demo ([api.md](api.md), [security.md](security.md)). How the use cases
+Each port has one JDBC adapter in `infrastructure`, wired in
+`platform/wiring/CoreConfiguration`. There are no in-memory test doubles: the
+service tests run against PostgreSQL ([ADR 0009](adr/0009-persistence-and-transactions.md)).
+The `web` layer is thin REST controllers ([api.md](api.md), [security.md](security.md)). How the use cases
 work is described in [ADR 0007](adr/0007-application-core.md), and who may do
 what in [ADR 0008](adr/0008-access-model.md). Every enforced rule is listed in
 [business-rules.md](business-rules.md).
@@ -105,14 +100,14 @@ what in [ADR 0008](adr/0008-access-model.md). Every enforced rule is listed in
 | Repeated command (double click, retry) | | idempotency key per user | `idempotency_record` primary key |
 | Audit trail cannot be changed | | | trigger refusing UPDATE, DELETE, TRUNCATE |
 
-*Stage 1* proved the bed-allocation locking against PostgreSQL 18
-(`BedAllocationLockingTest`, [ADR 0003](adr/0003-bed-allocation-locking.md)).
-*Stage 2* added the schema (`V2__hospital_core.sql`) and `SchemaConstraintsTest`,
-which writes invalid data straight to PostgreSQL and checks each refusal.
-*Stage 3* runs every service test on PostgreSQL, adds races for transfers,
-discharges and mixed workloads, real database failures mid-operation, a
-restart test and least-privilege checks. V3 makes procedure-order writes wait
-for an in-progress discharge (`FOR SHARE` in the trigger).
+`BedAllocationLockingTest` checks the bed-allocation locking against
+PostgreSQL 18 ([ADR 0003](adr/0003-bed-allocation-locking.md)).
+`SchemaConstraintsTest` writes invalid data straight to the database and checks
+each refusal. Every service test runs on PostgreSQL, with races for admissions,
+transfers, discharges and mixed workloads, real database failures part-way
+through an operation, a restart test and least-privilege checks. V3 makes
+procedure-order writes wait for an in-progress discharge (`FOR SHARE` in the
+trigger).
 
 ## Time
 
@@ -122,7 +117,7 @@ for an in-progress discharge (`FOR SHARE` in the trigger).
 - Calendar rules ("planned discharge not in the past", "not born in the
   future") use the hospital's date: `ward-admissions.hospital.zone`
   (`HOSPITAL_ZONE`), default `Asia/Amman`, which is UTC+3 all year.
-- Showing times in local time is the UI's job (Stage 4) and never changes
+- Showing times in local time is the UI's job and never changes
   stored values.
 - The server clock ticks in microseconds, PostgreSQL's precision.
 
@@ -145,17 +140,17 @@ for an in-progress discharge (`FOR SHARE` in the trigger).
   - **Administrator:** staff, wards, rooms, beds, the procedure catalogue and
     occupancy figures. No access to individual patients.
   - Any doctor or nurse can search patients by name or hospital number and
-    register new ones. Search returns demographics only.
+    register new ones. Search returns demographics only. A patient who has
+    never been admitted has no clinical record yet, so any doctor or nurse may
+    open and correct the registration until the first admission.
 - Every view of a patient record and every refused attempt is written to the
   audit trail.
 - The acting staff member always comes from the session. No request field can
   name the author of an action.
 - Login attempts are rate-limited per account and per address.
 
-*Stage 1:* deny-by-default chain, CSRF, session settings, security headers and
-the password encoder, covered by `ApplicationStartupTest`. *Stage 4:* sign-in,
-sessions in PostgreSQL, throttling, the proxy gate and the role matrix tested
-through HTTP; the full design is in [security.md](security.md).
+Sign-in, sessions in PostgreSQL, throttling, the proxy gate and the role
+matrix are tested through HTTP; the full design is in [security.md](security.md).
 
 ## Observability
 
