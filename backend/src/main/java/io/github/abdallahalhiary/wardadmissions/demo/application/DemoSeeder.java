@@ -52,6 +52,10 @@ public final class DemoSeeder {
     public static final String NURSE = "demo.nurse";
 
     static final int HISTORY_DAYS = 14;
+
+    /** Registered patients who are never admitted in the seeded history. */
+    static final int ALWAYS_WAITING = 3;
+
     private static final long SEED = 20_261_208L;
 
     private static final List<String[]> PATIENTS = List.of(
@@ -247,13 +251,17 @@ public final class DemoSeeder {
         }
 
         void play(List<PatientId> patients) {
-            // Admissions spread over the two weeks and a little beyond, so a few patients are still waiting.
+            // Admissions spread over the two weeks and a little beyond. The last few patients are registered but
+            // never admitted, so a doctor always finds someone waiting, whatever the time of day of the reset.
             long spanHours = (HISTORY_DAYS + 1) * 24L;
+            int waiting = patients.size() - ALWAYS_WAITING;
             for (int i = 0; i < patients.size(); i++) {
                 Instant admit = origin.plus(Duration.ofHours(spanHours * i / patients.size() + 8 + random.nextInt(4)));
                 WardId ward = i % 3 == 2 ? surg : med;
                 int stayHours = 30 + random.nextInt(130);
-                add(admit, new Admit(i, patients.get(i), ward, stayHours));
+                if (i < waiting) {
+                    add(admit, new Admit(i, patients.get(i), ward, stayHours));
+                }
             }
             while (!queue.isEmpty() && !queue.peek().at().isAfter(now)) {
                 Event event = queue.poll();
