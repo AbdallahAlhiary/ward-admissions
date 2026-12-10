@@ -139,8 +139,6 @@ locally, and `E2E_BROWSERS` / `PROXY_E2E_BROWSERS` to pick some of them.
   route would help a first visit on a slow phone.
 - When the API cannot be reached, a read keeps retrying for about 14 seconds
   before the error appears.
-- A registered patient's details cannot be corrected in the app until the
-  patient is admitted, because the API only lets the care team edit them.
 - WebKit in Playwright is close to Safari but is not Safari. Real Safari on
   iOS and macOS still needs a check on the hosted site.
 - No offline mode: a lost connection shows an error and the user retries.

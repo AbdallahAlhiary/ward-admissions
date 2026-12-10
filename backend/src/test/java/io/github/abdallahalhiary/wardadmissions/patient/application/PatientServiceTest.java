@@ -113,8 +113,10 @@ class PatientServiceTest {
     @Test
     void theRecordIsVisibleOnlyToStaffCaringForThePatientAndEachViewIsAudited() {
         PatientId patient = h.patients.register(h.nurseMed, IdempotencyKey.random(), lina(false));
-        // Registered but never admitted: no one is responsible yet, so no one sees the clinical record.
-        denied(() -> h.patients.record(h.nurseMed, patient));
+        // Registered but never admitted: there is no clinical record yet, only the registration, which any
+        // clinician may open and correct. Administrators still see none of it.
+        assertThat(h.patients.record(h.nurseSurg, patient).admissions()).isEmpty();
+        denied(() -> h.patients.record(h.admin, patient));
         AdmissionId id = h.admitToMed(patient, 0);
 
         assertThat(h.patients.record(h.nurseMed, patient).admissions()).hasSize(1);
@@ -122,7 +124,7 @@ class PatientServiceTest {
         denied(() -> h.patients.record(h.nurseSurg, patient));
         denied(() -> h.patients.record(h.drNasser, patient));
         denied(() -> h.patients.record(h.admin, patient));
-        assertThat(h.audit(AuditAction.PATIENT_RECORD_VIEWED)).hasSize(2);
+        assertThat(h.audit(AuditAction.PATIENT_RECORD_VIEWED)).hasSize(3);
         assertThat(h.audit(AuditAction.ACCESS_DENIED)).hasSize(4);
 
         h.admissions.discharge(

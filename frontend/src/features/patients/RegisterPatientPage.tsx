@@ -64,7 +64,7 @@ export function RegisterPatientPage() {
     invalidates: affected.clinical,
     onSuccess: (created) => {
       toast(`${created.givenName} ${created.familyName} registered as ${created.hospitalNumber}.`);
-      void navigate(thenAdmit ? `/admit?patient=${created.id}` : `/patients/${created.id}?registered=1`, { replace: true });
+      void navigate(thenAdmit ? `/admit?patient=${created.id}` : `/patients/${created.id}`, { replace: true });
     },
   });
 

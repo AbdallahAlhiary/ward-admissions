@@ -1,7 +1,7 @@
 // A patient's record: demographics, the current admission if any, and the history of earlier stays with their
 // procedures. Only the care team can open it; the server refuses anyone else and logs every successful view.
 import { useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { api, type PatientRecordResponse } from "../../api/generated";
 import { fieldErrors, isProblem } from "../../api/errors";
 import { affected, usePatient, usePatientSummary } from "../../api/queries";
@@ -20,15 +20,11 @@ import { validatePatient } from "./RegisterPatientPage";
 
 export function PatientRecordPage() {
   const { id = "" } = useParams();
-  const [params] = useSearchParams();
-  // Just registered: nobody is the patient's care team yet, so the record would be refused. Show the summary.
-  const justRegistered = params.get("registered") === "1";
-  const query = usePatient(id, !justRegistered);
-  const outsideCare = justRegistered || isProblem(query.error, "ACCESS_DENIED");
-  if (outsideCare) {
+  const query = usePatient(id);
+  if (isProblem(query.error, "ACCESS_DENIED")) {
     return (
       <div className="page">
-        <SummaryOnly id={id} justRegistered={justRegistered} />
+        <SummaryOnly id={id} />
       </div>
     );
   }
@@ -42,10 +38,10 @@ export function PatientRecordPage() {
 }
 
 /**
- * A patient whose clinical record this user may not open: not admitted, or cared for on another ward. The server
+ * A patient whose clinical record this user may not open: cared for on another ward, or by other doctors. The server
  * still lets every clinician see who the patient is, because that is how a patient is found and admitted.
  */
-function SummaryOnly({ id, justRegistered }: { id: string; justRegistered: boolean }) {
+function SummaryOnly({ id }: { id: string }) {
   const me = useMe();
   const summary = usePatientSummary(id);
   return (
@@ -82,10 +78,9 @@ function SummaryOnly({ id, justRegistered }: { id: string; justRegistered: boole
             </dl>
           </section>
           <Panel>
-            <EmptyState compact icon={<IconLock />} title={justRegistered ? "Registered" : "Clinical record not available to you"}>
-              {justRegistered
-                ? "The patient is on the register. Their clinical record opens to the care team once they are admitted."
-                : "Only the patient's care team can open the clinical record: the attending doctor, and doctors and nurses on the ward where the patient is now. Your attempt has been recorded in the audit trail."}
+            <EmptyState compact icon={<IconLock />} title="Clinical record not available to you">
+              Only the patient's care team can open the clinical record: the attending doctor, and doctors and nurses on
+              the ward where the patient is now. Your attempt has been recorded in the audit trail.
             </EmptyState>
           </Panel>
         </>

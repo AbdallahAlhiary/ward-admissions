@@ -1,8 +1,8 @@
 import { admit, expect, otherUser, registerPatient, signIn, sql, test, uniqueName } from "./support";
 
 test.describe("registration", () => {
-  // 409: the possible duplicate; 403: opening the existing record, which belongs to another care team.
-  test.use({ allowHttp: [409, 403] });
+  // 409: the possible duplicate.
+  test.use({ allowHttp: [409] });
 
   test("the form explains what is missing, and a possible duplicate is shown before a second record is made", async ({ page }) => {
     await signIn(page, "nurse");
@@ -32,6 +32,15 @@ test.describe("registration", () => {
     await warning.getByRole("link", { name: `${given} Qasem` }).click();
     await expect(page).toHaveURL(new RegExp(`/patients/${id}$`));
     expect(sql(`select count(*) from patient where given_name = '${given}'`)).toBe("1");
+
+    // Not admitted yet, so any nurse or doctor can put a registration mistake right.
+    await page.getByRole("button", { name: "Correct details" }).click();
+    const dialog = page.getByRole("dialog", { name: "Correct patient details" });
+    await dialog.getByLabel("Family name").fill("Qassem");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("heading", { level: 1, name: `${given} Qassem` })).toBeVisible();
+    expect(sql(`select family_name from patient where id = '${id}'`)).toBe("Qassem");
   });
 });
 

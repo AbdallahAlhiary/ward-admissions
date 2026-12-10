@@ -24,6 +24,11 @@ attending doctor, and every doctor who has attended them).
 | Nurse assigned to the patient's current ward | yes | no | yes | yes |
 | Any other staff | no | no | no | no |
 
+A patient who has been registered but never admitted has no clinical record
+and no care team yet. Any doctor or nurse may open that registration and
+correct it (the same demographics they can already find by search); the table
+applies from the first admission on. Administrators see neither.
+
 Role-only permissions: doctors admit; doctors and nurses register and search
 patients (demographics only); administrators manage staff, wards, beds and the
 catalogue; administrators and the ward's nurses take beds out of service.

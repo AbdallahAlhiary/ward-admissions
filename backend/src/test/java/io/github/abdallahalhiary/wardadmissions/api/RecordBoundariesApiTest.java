@@ -93,6 +93,33 @@ class RecordBoundariesApiTest extends ApiTest {
     }
 
     @Test
+    void aRegistrationMistakeCanBeCorrectedByAnyClinicianUntilTheFirstAdmission() {
+        UUID id = nurseSurg()
+                .postOnce("/api/v1/patients", patient("Samer", "Odehh"))
+                .expect(201)
+                .id();
+        Map<String, Object> corrected = new HashMap<>(patient("Samer", "Odeh"));
+        corrected.put("expectedVersion", 0);
+
+        assertThat(admin().put("/api/v1/patients/" + id, corrected).status()).isEqualTo(403);
+        assertThat(admin().get("/api/v1/patients/" + id).status()).isEqualTo(403);
+        ApiClient otherWardNurse = nurseMed();
+        otherWardNurse.put("/api/v1/patients/" + id, corrected).expect(204);
+        JsonNode record =
+                otherWardNurse.get("/api/v1/patients/" + id).expect(200).json();
+        assertThat(record.get("familyName").asString()).isEqualTo("Odeh");
+        assertThat(record.get("admissions")).isEmpty();
+
+        admitToSurg(new PatientId(id));
+        corrected.put("expectedVersion", 1);
+        corrected.put("phone", "+962 7 9000 0000");
+        assertThat(otherWardNurse.put("/api/v1/patients/" + id, corrected).status())
+                .as("once admitted, only the care team")
+                .isEqualTo(403);
+        assertThat(otherWardNurse.get("/api/v1/patients/" + id).status()).isEqualTo(403);
+    }
+
+    @Test
     void idsOfTheWrongKindOrThatDoNotExistAreNotFound() {
         PatientId lina = h.registerPatient("Lina", "Haddad");
         h.admitToMed(lina, 0);

@@ -24,6 +24,11 @@ public record CareContext(
                 admissions.stream().map(Admission::attendingDoctorId).collect(Collectors.toUnmodifiableSet()));
     }
 
+    /** No admission at all, past or present: the patient is only on the register. */
+    public boolean neverAdmitted() {
+        return attendingEver.isEmpty();
+    }
+
     public static CareContext of(Admission admission) {
         return new CareContext(
                 Optional.ofNullable(admission.currentWard()),

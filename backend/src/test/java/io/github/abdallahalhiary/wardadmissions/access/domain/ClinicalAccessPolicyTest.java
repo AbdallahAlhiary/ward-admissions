@@ -131,6 +131,17 @@ class ClinicalAccessPolicyTest {
 
     @ParameterizedTest(name = "{0}")
     @MethodSource("table")
+    void aPatientWhoWasNeverAdmittedIsOpenToEveryClinicianAndNoAdministrator(String who, StaffMember staff) {
+        CareContext neverAdmitted = new CareContext(Optional.empty(), Optional.empty(), Set.of());
+        assertThat(ClinicalAccessPolicy.canViewRecord(staff, neverAdmitted))
+                .isEqualTo(staff.role().isClinical());
+        assertThat(ClinicalAccessPolicy.canViewRecord(staff.deactivate(), neverAdmitted))
+                .isFalse();
+        assertThat(ClinicalAccessPolicy.canDirectCare(staff, neverAdmitted)).isFalse();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("table")
     void roleLevelPermissions(String who, StaffMember staff) {
         assertThat(ClinicalAccessPolicy.canAdmit(staff)).isEqualTo(staff.role() == Role.DOCTOR);
         assertThat(ClinicalAccessPolicy.canAdminister(staff)).isEqualTo(staff.role() == Role.ADMIN);

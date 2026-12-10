@@ -18,7 +18,8 @@ import io.github.abdallahalhiary.wardadmissions.staff.domain.StaffMember;
  * </ul>
  *
  * Any doctor or nurse can find a patient by name or hospital number to register or admit them; search returns
- * demographics only.
+ * demographics only. A patient who has never been admitted has no clinical record, and any doctor or nurse may open
+ * and correct their registration.
  *
  * <p>The staff member passed in is always loaded from the database by the id in the session, so a deactivated account
  * or a changed role or ward assignment takes effect on the next request.
@@ -30,6 +31,12 @@ public final class ClinicalAccessPolicy {
     public static boolean canViewRecord(StaffMember staff, CareContext care) {
         if (!staff.active()) {
             return false;
+        }
+        if (care.neverAdmitted()) {
+            // Registered but never admitted: no clinical record and no care team yet, only the demographics every
+            // clinician can already find by search. Any doctor or nurse may open it, so a registration mistake can be
+            // corrected by whoever notices it.
+            return staff.role().isClinical();
         }
         return switch (staff.role()) {
             case ADMIN -> false;
