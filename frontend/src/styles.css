@@ -1160,6 +1160,17 @@ fieldset {
 .table .num {
   text-align: right;
 }
+/* Report columns have long names ("Median minutes from order to completion"): let the header wrap so the table
+   fits the page instead of scrolling sideways on a desktop screen. */
+.report-table th {
+  white-space: normal;
+  vertical-align: bottom;
+  min-width: 5.5rem;
+}
+.table-wrap:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
 .table td.actions {
   text-align: right;
   white-space: nowrap;

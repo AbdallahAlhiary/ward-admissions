@@ -59,8 +59,8 @@ export function ReportTable({ report }: { report: ReportResponse }) {
     return <p className="muted" style={{ padding: "var(--space-5)" }}>No rows for this period.</p>;
   }
   return (
-    <div className="table-wrap">
-      <table className="table">
+    <div className="table-wrap" tabIndex={0} role="region" aria-label={report.title}>
+      <table className="table report-table">
         <caption className="visually-hidden">{report.title}</caption>
         <thead>
           <tr>
