@@ -1,6 +1,6 @@
 # 12. A small React app on a generated client
 
-Status: accepted (Stage 5; runs locally, not deployed)
+Status: accepted (Stage 5; live since 11 December 2026)
 
 ## Context
 

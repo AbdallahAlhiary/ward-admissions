@@ -6,14 +6,13 @@ between wards, procedure orders and the nurse worklist that carries them out,
 discharge, staff administration and operational reports. The server is Java 25
 and Spring Boot on PostgreSQL. The browser app is React and TypeScript.
 
+**Live demo: [ward-admissions.pages.dev](https://ward-admissions.pages.dev)**.
+Choose a role on the sign-in page; no account is needed. The server sleeps
+when nobody is using it, so the first visit can take over a minute to start.
+
 It is a portfolio project built on fictional data. It is not a clinical system
 and has not been assessed against any healthcare regulation (see
 [Limitations](#limitations)).
-
-**Status:** complete and tested locally: API, database, web app and the
-same-origin proxy, in Chromium, Firefox and WebKit. The free hosting setup is
-written ([`docs/deployment.md`](docs/deployment.md)) but nothing is deployed
-yet.
 
 ![Bed board for a doctor, desktop](docs/screenshots/bed-board.png)
 
@@ -185,18 +184,19 @@ Details, including known gaps, are in [`docs/security.md`](docs/security.md).
 
 ## Tests
 
-These are the results of the latest local run, on 10 December 2026:
+GitHub Actions runs every suite on each push to `main`
+([workflow](.github/workflows/ci.yml)). Results on 11 December 2026:
 
 | Suite | What it covers | Result |
 | --- | --- | --- |
-| Backend (JUnit, Testcontainers) | Domain rules, every use case on PostgreSQL 18 as the restricted role, schema constraints, concurrency, failures and restarts, every endpoint as every role, OpenAPI contract | 415 passed |
+| Backend (JUnit, Testcontainers) | Domain rules, every use case on PostgreSQL 18 as the restricted role, schema constraints, concurrency, failures and restarts, every endpoint as every role, OpenAPI contract | 416 passed |
 | Legacy (JUnit) | The original coursework's 9 tests, unchanged | 9 passed |
 | Frontend (Vitest) | App logic and the Pages Function | 36 passed |
 | Browser journeys (Playwright) | Every role's workflows, failures, conflicts and accessibility against the real API and database | 28 tests per browser, 84 passed |
 | Proxy journeys (Playwright) | The built app behind the Function in `wrangler pages dev` over HTTPS: cookies, CSRF, headers, caching, no open proxy | 11 tests per browser, 33 passed |
 
-GitHub Actions runs the same suites (`.github/workflows/ci.yml`). It has not
-run yet, because the repository has not been pushed.
+The journeys were also run against the live site in all three browsers, apart
+from the ones that need direct database access or create staff accounts.
 
 Playwright's WebKit is close to Safari's engine but is not Safari, so real
 Safari on macOS and iOS has not been tested.
@@ -251,7 +251,7 @@ There are no built-in credentials. A missing required setting stops startup.
 
 ## Free hosting
 
-The intended deployment costs nothing and needs no payment card:
+The live demo costs nothing and needs no payment card:
 
 - **Cloudflare Pages** serves the app and runs the `/api` Function. Static
   files do not sleep.
@@ -260,8 +260,8 @@ The intended deployment costs nothing and needs no payment card:
 - **Neon** (free plan) hosts PostgreSQL.
 
 Render's free services sleep after 15 minutes without traffic, so the first
-visit after a quiet spell waits about a minute while the API starts. The app
-says so instead of showing an error, and keeps checking until the API
+visit after a quiet spell waits while the API starts: 76 seconds when measured
+on the live site. The app says so instead of showing an error, and keeps checking until the API
 answers. Neon also pauses after 5 minutes idle and resumes on the next query.
 
 Setup steps, limits and the reasons for each choice are in
@@ -290,11 +290,11 @@ Only invented data may be entered.
   administrator resets passwords).
 - The demo write limit is kept in memory, per instance.
 - Tested in Playwright's Chromium, Firefox and WebKit, not in real Safari.
-- A free Render instance's CPU share is not published, so the real cold start
-  is only known once deployed.
-- Java dependencies have not been scanned against a vulnerability database
-  yet; Dependabot is configured to watch them once the repository is on
-  GitHub. `npm audit` reports no known vulnerabilities.
+- The demo runs on free plans: it sleeps when idle, and stops for a while if a
+  monthly or daily allowance runs out.
+- Java dependencies have not been scanned against a vulnerability database;
+  Dependabot proposes updates weekly. `npm audit` reported no known
+  vulnerabilities before release.
 
 ## Documentation
 

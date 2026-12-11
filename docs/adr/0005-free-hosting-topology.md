@@ -1,9 +1,8 @@
 # 5. Free hosting: Cloudflare Pages, Render and Neon
 
-Status: accepted for the first deployment, with the JVM + AOT image. Free-tier
-terms rechecked 2026-12-10. Render still does not publish the CPU share of a
-free instance, so the real cold start will only be known after the first
-deploy. Step-by-step setup is in [`docs/deployment.md`](../deployment.md).
+Status: accepted, and live since 11 December 2026 with the JVM + AOT image.
+Free-tier terms rechecked 2026-12-10. On the live site the API started in 55
+seconds, and a visitor to a sleeping demo waited 76. Step-by-step setup is in [`docs/deployment.md`](../deployment.md).
 
 ## Context
 
@@ -55,8 +54,9 @@ one. The native image adds under 4 s even at a tenth of a CPU.
 
 The JVM image with the AOT cache is the default, because it is built by
 Render from the repository and needs nothing else. The native image is kept as
-a tested build target. Which one is used will be decided after a controlled
-deploy shows the real CPU share.
+a tested build target. The live start time is close to the JVM image's at a
+tenth of a CPU. The JVM image stays: it is simpler to deploy, and the app
+explains the wait.
 
 ## Consequences
 

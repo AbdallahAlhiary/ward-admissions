@@ -83,8 +83,8 @@ the refusals come through to the browser.
 
 ## Waking a sleeping server
 
-On the free Render plan the API sleeps after a quiet period and takes up to
-about a minute to answer the first request. The app's first call is
+On the free Render plan the API sleeps after a quiet period. Its first answer
+after that took 75 seconds on the live site. The app's first call is
 `GET /api/v1/health`. If no answer arrives within 2.5 seconds, it says the
 server is starting and shows the real elapsed time. It keeps asking every
 4 seconds and gives up after two minutes with a Try again button. Once the
@@ -139,7 +139,7 @@ locally, and `E2E_BROWSERS` / `PROXY_E2E_BROWSERS` to pick some of them.
   route would help a first visit on a slow phone.
 - When the API cannot be reached, a read keeps retrying for about 14 seconds
   before the error appears.
-- WebKit in Playwright is close to Safari but is not Safari. Real Safari on
-  iOS and macOS still needs a check on the hosted site.
+- Playwright's WebKit, used to test the live site, is close to Safari but is
+  not Safari. Real Safari on iOS and macOS has not been checked.
 - No offline mode: a lost connection shows an error and the user retries.
 - English only, with dates in en-GB format and hospital time.

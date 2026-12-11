@@ -1,6 +1,6 @@
 # 11. A resettable public demo on fictional data
 
-Status: accepted (Stage 4; runs locally, not deployed)
+Status: accepted (Stage 4; live since 11 December 2026)
 
 ## Context
 

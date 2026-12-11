@@ -4,7 +4,9 @@ The public demo runs on three free plans: the web app and its `/api` proxy on
 Cloudflare Pages, the API on a Render free web service, and PostgreSQL on a Neon
 free project. None of them needs a payment card, and none of them charges when
 a limit is reached: each one stops or slows the service instead (see the
-table below). Nothing here has been deployed yet.
+table below). The demo has been live at
+[ward-admissions.pages.dev](https://ward-admissions.pages.dev) since
+11 December 2026.
 
 ```mermaid
 flowchart LR

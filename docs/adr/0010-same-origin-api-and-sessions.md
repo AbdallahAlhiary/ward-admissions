@@ -1,6 +1,6 @@
 # 10. Same-origin API through the Pages domain; server-side sessions
 
-Status: accepted; implemented in Stage 4 (tested locally, nothing deployed). Changes from the proposal are listed at the end.
+Status: accepted; implemented in Stage 4 and live since 11 December 2026. Changes from the proposal are listed at the end.
 
 ## Context
 
@@ -153,19 +153,21 @@ Built and tested as described above, with these differences:
   outside `/api/v1/` and methods other than GET, HEAD, POST, PUT and DELETE
   are refused without calling the API; bodies over 64 KiB get 413 at both the
   proxy and the API; upstream redirects become 502.
-- **Verified locally, not yet in production.** `scripts/proxy-e2e.sh` runs the
+- **Verified locally first.** `scripts/proxy-e2e.sh` runs the
   real API behind the Function in `wrangler pages dev` (workerd, the runtime
   Cloudflare uses) and checks sign-in, the cookie attributes, sign-out, cache
   headers and that going around the proxy gets 404 even with a stolen
   session cookie. It passed in Chromium. Firefox and WebKit builds could not
-  be downloaded in the build environment, so those two browsers, and the
-  real Pages deployment, are still to be checked at Stage 5.
+  be downloaded in the build environment, so those two browsers
+  and the real Pages deployment were left for later (below).
 - **Stage 5.** The proxy test now serves the built app over HTTPS on a
   production-like hostname, so the `__Host-` cookies are the real ones, and
   passes in Chromium, Firefox and WebKit (run from Playwright's Docker image).
   It also covers an expired session, a forged CSRF token, a role refusal and
-  a cross-site write ([security](../security.md)). Still to check on the
-  real deployment: Safari itself, and third-party cookie blocking settings.
+  a cross-site write ([security](../security.md)). Not checked: Safari
+  itself, and third-party cookie blocking settings.
+- **Live, 11 December 2026.** The same proxy checks passed on the deployed site
+  in Chromium, Firefox and WebKit.
 
 Quota facts re-checked on 2026-12-08 in Cloudflare's documentation: Functions
 requests are billed as Workers requests (100,000 a day on the free plan, reset
