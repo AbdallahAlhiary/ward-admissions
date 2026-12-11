@@ -96,7 +96,7 @@ export function AdminOverview() {
                   Nothing pending on any ward.
                 </p>
               ) : (
-                <div className="table-wrap">
+                <div className="table-wrap" tabIndex={0} role="group" aria-label="Outstanding procedures">
                   <table className="table">
                     <thead>
                       <tr>

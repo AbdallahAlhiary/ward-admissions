@@ -151,7 +151,7 @@ function AdmissionView({ details, reload }: { details: AdmissionDetailsResponse;
               {direct ? "Order tests and treatments from the catalogue." : "Orders placed by doctors appear here."}
             </EmptyState>
           ) : (
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="group" aria-label="Procedures">
               <table className="table stacked">
                 <thead>
                   <tr>

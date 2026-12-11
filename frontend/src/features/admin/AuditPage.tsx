@@ -123,7 +123,7 @@ export function AuditPage() {
                   No entries match these filters.
                 </p>
               ) : (
-                <div className="table-wrap">
+                <div className="table-wrap" tabIndex={0} role="group" aria-label="Audit trail">
                   <table className="table stacked">
                     <thead>
                       <tr>
