@@ -316,6 +316,15 @@ Only invented data may be entered.
   11. [Demo environment](docs/adr/0011-demo-environment.md)
   12. [Web app](docs/adr/0012-web-app.md)
 
+## Licence
+
+The application, tests and documentation are under the [MIT licence](LICENSE).
+The original coursework in [`legacy/smart-care`](legacy/smart-care) is
+excluded and keeps its own [notice](legacy/smart-care/NOTICE). The web app's
+build includes `third-party-licenses.txt`, listing the open-source packages
+shipped to the browser with their licences. The Gradle wrapper
+(`gradle/wrapper`) is distributed by Gradle under the Apache License 2.0.
+
 ## Repository layout
 
 ```

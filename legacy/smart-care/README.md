@@ -11,6 +11,9 @@ repository can be compared against where the project started.
 - `ORIGINAL-SHA256SUMS`: SHA-256 of every submitted `.java` file. The
   `verifyOriginalSources` task fails the build if any file changes.
 
+This directory is excluded from the repository's MIT licence; see
+[`NOTICE`](NOTICE).
+
 The only new file is `build.gradle.kts`, because the original was built and
 tested inside Eclipse with no build tool.
 
