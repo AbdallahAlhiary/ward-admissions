@@ -1,12 +1,18 @@
+import { useCallback, useState } from "react";
 import { Link } from "react-router";
+import { useAdmissions } from "../../api/queries";
 import { can } from "../../auth/permissions";
 import { useMe } from "../../auth/session";
+import { daysBetween, hospitalToday } from "../../lib/format";
 import { ButtonLink, EmptyState, PageHeader, Panel } from "../../ui/components";
-import { IconSearch, IconUserPlus } from "../../ui/icons";
+import { IconBed, IconSearch, IconUserPlus } from "../../ui/icons";
+import { QueryState } from "../../ui/QueryState";
 import { describePatient, PatientSearch } from "./PatientSearch";
 
 export function PatientsPage() {
   const me = useMe();
+  const [query, setQuery] = useState("");
+  const onQuery = useCallback((q: string) => setQuery(q), []);
   return (
     <div className="page">
       <PageHeader
@@ -21,7 +27,7 @@ export function PatientsPage() {
         }
       />
       <Panel>
-        <PatientSearch autoFocus>
+        <PatientSearch autoFocus onQuery={onQuery}>
           {(results, q) =>
             results.length === 0 ? (
               <EmptyState compact icon={<IconSearch />} title={`No patient matches "${q}"`}>
@@ -60,6 +66,44 @@ export function PatientsPage() {
           }
         </PatientSearch>
       </Panel>
+      {query.length < 2 && <OnTheWards />}
     </div>
+  );
+}
+
+/** Before a search: the patients currently admitted on the wards this person works on, by bed. */
+function OnTheWards() {
+  const admissions = useAdmissions();
+  const today = hospitalToday();
+  return (
+    <Panel title="In a bed now" flush>
+      <QueryState query={admissions} loadingLabel="Loading admitted patients" rows={4}>
+        {(items) =>
+          items.length === 0 ? (
+            <EmptyState compact icon={<IconBed />} title="Nobody is admitted on your wards">
+              Search above to find anyone else on the register.
+            </EmptyState>
+          ) : (
+            <ul className="inpatients">
+              {[...items]
+                .sort((a, b) => a.ward.localeCompare(b.ward) || a.bed.localeCompare(b.bed, undefined, { numeric: true }))
+                .map((a) => (
+                  <li key={a.id}>
+                    <span className="bed-chip">
+                      Bed {a.bed}
+                      <small>{a.ward}</small>
+                    </span>
+                    <span className="inpatient-name">
+                      <Link to={`/admissions/${a.id}`}>{a.patientName}</Link>
+                      <span className="mono subtle">{a.hospitalNumber}</span>
+                    </span>
+                    <span className="subtle tabular">day {daysBetween(a.admittedAt.slice(0, 10), today) + 1}</span>
+                  </li>
+                ))}
+            </ul>
+          )
+        }
+      </QueryState>
+    </Panel>
   );
 }

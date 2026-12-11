@@ -996,3 +996,39 @@ button.demo-account:hover .go {
   font-weight: var(--weight-semibold);
   font-size: var(--text-base);
 }
+
+/* Patients page, before a search: who is in a bed right now. */
+.inpatients {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr));
+}
+.inpatients li {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  box-shadow: 0 -1px 0 var(--rule) inset, -1px 0 0 var(--rule);
+}
+.inpatients .bed-chip {
+  justify-self: start;
+}
+.inpatient-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.inpatient-name a {
+  font-weight: var(--weight-semibold);
+  color: var(--text);
+  text-decoration: none;
+}
+.inpatient-name a:hover {
+  text-decoration: underline;
+}
+.inpatient-name .mono {
+  font-size: var(--text-xs);
+}

@@ -97,80 +97,92 @@ export function RegisterPatientPage() {
   const err = (k: keyof Form) => errors[k] ?? server[k];
 
   return (
-    <div className="page" style={{ maxWidth: "48rem" }}>
+    <div className="page" style={{ maxWidth: "76rem" }}>
       <PageHeader
         breadcrumb={<Link to="/patients">Patients</Link>}
         title="Register a patient"
         description="Use the details from the patient's identity document. A hospital number is assigned when you save."
       />
-      <Panel>
-        <form className="form" onSubmit={onSubmit} noValidate>
-          {duplicate ? (
-            <Alert tone="warn" title="This patient may already be registered">
-              <p>Someone with the same name and date of birth is already on the register:</p>
-              <ul style={{ margin: "var(--space-2) 0", paddingLeft: "1.1rem" }}>
-                {numbers.map((n, i) => {
-                  const p = matches[i]?.data?.find((m) => m.hospitalNumber === n);
-                  return (
-                    <li key={n}>
-                      {p ? (
-                        <>
-                          <Link to={`/patients/${p.id}`}>
-                            {p.givenName} {p.familyName}
-                          </Link>{" "}
-                          · <span className="mono">{n}</span> · {describePatient(p)}
-                        </>
-                      ) : (
-                        <span className="mono">{n}</span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-              <p>Open the existing record if it is the same person. Register again only if it is someone else.</p>
-              <label className="check" style={{ marginTop: "var(--space-2)" }}>
-                <input type="checkbox" checked={confirmedDifferent} onChange={(e) => setConfirmedDifferent(e.target.checked)} />
-                <span>I have checked: this is a different person</span>
-              </label>
-            </Alert>
-          ) : (
-            <ActionError error={isProblem(register.error, "VALIDATION_FAILED") ? null : register.error} onRetry={() => register.submit({ ...form, confirmedNotDuplicate: confirmedDifferent })} />
-          )}
-          <div className="form-grid">
-            <Field label="Given name" id="field-givenName" error={err("givenName")}>
-              {(p) => <Input {...p} autoComplete="off" maxLength={200} value={form.givenName} onChange={set("givenName")} />}
-            </Field>
-            <Field label="Family name" id="field-familyName" error={err("familyName")}>
-              {(p) => <Input {...p} autoComplete="off" maxLength={200} value={form.familyName} onChange={set("familyName")} />}
-            </Field>
-            <Field label="Date of birth" id="field-dateOfBirth" error={err("dateOfBirth")}>
-              {(p) => <Input {...p} type="date" max={hospitalToday()} min="1900-01-01" value={form.dateOfBirth} onChange={set("dateOfBirth")} />}
-            </Field>
-            <Field label="Sex" id="field-sex" error={err("sex")}>
-              {(p) => (
-                <Select {...p} value={form.sex} onChange={set("sex")}>
-                  <option value="">Choose</option>
-                  <option value="FEMALE">Female</option>
-                  <option value="MALE">Male</option>
-                  <option value="OTHER">Other</option>
-                  <option value="UNKNOWN">Not recorded</option>
-                </Select>
-              )}
-            </Field>
-            <Field label="Phone" optional hint="Fictional numbers only in this demo." id="field-phone" error={err("phone")}>
-              {(p) => <Input {...p} type="tel" autoComplete="off" maxLength={40} value={form.phone} onChange={set("phone")} />}
-            </Field>
-          </div>
-          <div className="form-actions">
-            <Button onClick={() => void navigate(-1)} disabled={register.busy}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" busy={register.busy} disabled={duplicate && !confirmedDifferent}>
-              {thenAdmit ? "Register and continue to admission" : "Register patient"}
-            </Button>
-          </div>
-        </form>
-      </Panel>
+      <div className="grid grid-main-side">
+        <Panel>
+          <form className="form" onSubmit={onSubmit} noValidate>
+            {duplicate ? (
+              <Alert tone="warn" title="This patient may already be registered">
+                <p>Someone with the same name and date of birth is already on the register:</p>
+                <ul style={{ margin: "var(--space-2) 0", paddingLeft: "1.1rem" }}>
+                  {numbers.map((n, i) => {
+                    const p = matches[i]?.data?.find((m) => m.hospitalNumber === n);
+                    return (
+                      <li key={n}>
+                        {p ? (
+                          <>
+                            <Link to={`/patients/${p.id}`}>
+                              {p.givenName} {p.familyName}
+                            </Link>{" "}
+                            · <span className="mono">{n}</span> · {describePatient(p)}
+                          </>
+                        ) : (
+                          <span className="mono">{n}</span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p>Open the existing record if it is the same person. Register again only if it is someone else.</p>
+                <label className="check" style={{ marginTop: "var(--space-2)" }}>
+                  <input type="checkbox" checked={confirmedDifferent} onChange={(e) => setConfirmedDifferent(e.target.checked)} />
+                  <span>I have checked: this is a different person</span>
+                </label>
+              </Alert>
+            ) : (
+              <ActionError error={isProblem(register.error, "VALIDATION_FAILED") ? null : register.error} onRetry={() => register.submit({ ...form, confirmedNotDuplicate: confirmedDifferent })} />
+            )}
+            <div className="form-grid">
+              <Field label="Given name" id="field-givenName" error={err("givenName")}>
+                {(p) => <Input {...p} autoComplete="off" maxLength={200} value={form.givenName} onChange={set("givenName")} />}
+              </Field>
+              <Field label="Family name" id="field-familyName" error={err("familyName")}>
+                {(p) => <Input {...p} autoComplete="off" maxLength={200} value={form.familyName} onChange={set("familyName")} />}
+              </Field>
+              <Field label="Date of birth" id="field-dateOfBirth" error={err("dateOfBirth")}>
+                {(p) => <Input {...p} type="date" max={hospitalToday()} min="1900-01-01" value={form.dateOfBirth} onChange={set("dateOfBirth")} />}
+              </Field>
+              <Field label="Sex" id="field-sex" error={err("sex")}>
+                {(p) => (
+                  <Select {...p} value={form.sex} onChange={set("sex")}>
+                    <option value="">Choose</option>
+                    <option value="FEMALE">Female</option>
+                    <option value="MALE">Male</option>
+                    <option value="OTHER">Other</option>
+                    <option value="UNKNOWN">Not recorded</option>
+                  </Select>
+                )}
+              </Field>
+              <Field label="Phone" optional hint="Fictional numbers only in this demo." id="field-phone" error={err("phone")}>
+                {(p) => <Input {...p} type="tel" autoComplete="off" maxLength={40} value={form.phone} onChange={set("phone")} />}
+              </Field>
+            </div>
+            <div className="form-actions">
+              <Button onClick={() => void navigate(-1)} disabled={register.busy}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" busy={register.busy} disabled={duplicate && !confirmedDifferent}>
+                {thenAdmit ? "Register and continue to admission" : "Register patient"}
+              </Button>
+            </div>
+          </form>
+        </Panel>
+        <aside className="panel side-notes" aria-label="About registration">
+          <h2 className="side-notes-title">What happens when you save</h2>
+          <ol>
+            <li>The register is checked for someone with the same name and date of birth. If there is a match, you choose between the existing record and a new one.</li>
+            <li>
+              The patient gets a hospital number such as <span className="mono">WA-0000012-3</span>. It stays with them for every admission.
+            </li>
+            <li>{thenAdmit ? "You continue straight to the admission, with this patient already chosen." : "Their record opens, ready for an admission."}</li>
+          </ol>
+        </aside>
+      </div>
     </div>
   );
 }

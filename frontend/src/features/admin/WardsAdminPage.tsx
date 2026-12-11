@@ -6,7 +6,7 @@ import { fieldErrors } from "../../api/errors";
 import { affected, useBeds, useRooms, useWards } from "../../api/queries";
 import { useAction } from "../../api/useAction";
 import { ActionError } from "../../ui/ActionError";
-import { Badge, Button, EmptyState, Field, Input, PageHeader, Panel } from "../../ui/components";
+import { Button, EmptyState, Field, Input, PageHeader, Panel } from "../../ui/components";
 import { Dialog } from "../../ui/Dialog";
 import { IconBuilding, IconDoor, IconPlus, IconWrench } from "../../ui/icons";
 import { QueryState } from "../../ui/QueryState";
@@ -108,9 +108,7 @@ function WardLayout({ ward, onOpen }: { ward: WardResponse; onOpen: (o: Open) =>
                             {b.outOfServiceReason && <span className="meta">{b.outOfServiceReason}</span>}
                           </div>
                           <div className="bed-side">
-                            {b.occupied ? (
-                              <Badge tone="info">In use</Badge>
-                            ) : (
+                            {!b.occupied && (
                               <Button
                                 size="sm"
                                 variant="ghost"

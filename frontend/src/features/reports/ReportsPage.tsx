@@ -53,13 +53,13 @@ export function ReportsPage() {
         title="Reports"
         description="Computed from the stored records at the moment you open them. Counts and rates only: no patient names."
       />
-      <nav aria-label="Report">
-        <ul className="inline-list" style={{ gap: "var(--space-2)" }}>
+      <nav aria-label="Report" className="tabs">
+        <ul>
           {REPORTS.map((r) => (
             <li key={r.name}>
               <button
                 type="button"
-                className={r.name === name ? "btn btn-primary btn-sm" : "btn btn-secondary btn-sm"}
+                className="tab"
                 aria-current={r.name === name ? "page" : undefined}
                 onClick={() =>
                   setParams((p) => {
