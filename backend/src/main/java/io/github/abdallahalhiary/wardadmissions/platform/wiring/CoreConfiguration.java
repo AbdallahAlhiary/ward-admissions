@@ -40,6 +40,7 @@ import io.github.abdallahalhiary.wardadmissions.ward.application.WardAdministrat
 import io.github.abdallahalhiary.wardadmissions.ward.application.WardRepository;
 import io.github.abdallahalhiary.wardadmissions.ward.infrastructure.JdbcWardRepository;
 import java.time.Clock;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -147,8 +148,9 @@ public class CoreConfiguration {
     }
 
     @Bean
-    AuditService auditService(UseCaseSupport support, AuditLog audit) {
-        return new AuditService(support, audit);
+    AuditService auditService(
+            UseCaseSupport support, AuditLog audit, @Value("${ward-admissions.demo.enabled:false}") boolean demo) {
+        return new AuditService(support, audit, demo);
     }
 
     @Bean

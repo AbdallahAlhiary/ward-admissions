@@ -5,12 +5,15 @@ import static io.github.abdallahalhiary.wardadmissions.access.application.CareAc
 import io.github.abdallahalhiary.wardadmissions.access.domain.ClinicalAccessPolicy;
 import io.github.abdallahalhiary.wardadmissions.shared.application.UseCaseSupport;
 import io.github.abdallahalhiary.wardadmissions.staff.domain.StaffId;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
 /**
  * The audit trail for administrators: operations and security (sign-ins, staff, wards, beds, catalogue) in full, and
  * clinical events with the patient-identifying parts removed. Nobody reads patient histories through this.
+ *
+ * <p>In the public demo the administrator can be anyone, so the network addresses in sign-in events are left out too.
  */
 public final class AuditService {
 
@@ -19,10 +22,12 @@ public final class AuditService {
 
     private final UseCaseSupport support;
     private final AuditLog audit;
+    private final boolean hideClientAddresses;
 
-    public AuditService(UseCaseSupport support, AuditLog audit) {
+    public AuditService(UseCaseSupport support, AuditLog audit, boolean hideClientAddresses) {
         this.support = support;
         this.audit = audit;
+        this.hideClientAddresses = hideClientAddresses;
     }
 
     public AuditPage search(StaffId actorId, AuditQuery query) {
@@ -30,17 +35,14 @@ public final class AuditService {
             requireRole(actor, ClinicalAccessPolicy::canAdminister, "read the audit trail");
             AuditPage page = audit.search(query);
             return new AuditPage(
-                    page.items().stream().map(AuditService::forAdministrator).toList(),
-                    page.page(),
-                    page.size(),
-                    page.total());
+                    page.items().stream().map(this::forAdministrator).toList(), page.page(), page.size(), page.total());
         });
     }
 
-    static AuditEntry forAdministrator(AuditEntry e) {
+    private AuditEntry forAdministrator(AuditEntry e) {
         boolean clinical = e.action().isClinical() || CLINICAL_SUBJECTS.contains(e.subjectType());
         if (!clinical) {
-            return e;
+            return hideClientAddresses ? withoutClientAddress(e) : e;
         }
         return new AuditEntry(
                 e.sequence(),
@@ -52,5 +54,20 @@ public final class AuditService {
                 null,
                 Map.of(),
                 true);
+    }
+
+    private static AuditEntry withoutClientAddress(AuditEntry e) {
+        Map<String, String> details = new LinkedHashMap<>(e.details());
+        details.remove("clientAddress");
+        return new AuditEntry(
+                e.sequence(),
+                e.occurredAt(),
+                e.actorId(),
+                e.actorUsername(),
+                e.action(),
+                e.subjectType(),
+                e.subjectId(),
+                details,
+                e.redacted());
     }
 }

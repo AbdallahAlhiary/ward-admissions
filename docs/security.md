@@ -94,6 +94,9 @@ password set) with an anonymous actor.
 time a patient record is opened (`PATIENT_RECORD_VIEWED`). The audit table is
 append-only for the application's database role.
 
+Sign-in events record the client address. The public demo leaves it out of what
+the administrator is shown, because there anyone can be the administrator.
+
 ## Role matrix
 
 Every row is tested through HTTP against five users
@@ -240,8 +243,8 @@ Chromium, Firefox and WebKit through it. All 11 tests pass in all three:
   (no inline scripts, no framing, `connect-src 'self'`) and are not cached
   long-term, while hashed assets are cached as immutable.
 
-WebKit in Playwright is not Safari, so the hosted site still needs a check in
-real Safari on iOS and macOS. Running Firefox and WebKit needed Playwright's
+The same checks passed on the live site on 11 December 2026. WebKit in
+Playwright is not Safari, so real Safari on iOS and macOS is still unchecked. Running Firefox and WebKit needed Playwright's
 Docker image (`PLAYWRIGHT_IMAGE`), because their browser builds could not be
 downloaded directly in the build environment.
 

@@ -96,6 +96,20 @@ class DemoApiTest {
     }
 
     @Test
+    void theAuditTrailDoesNotShowVisitorsEachOthersAddresses() {
+        String address = nextAddress();
+        signIn("demo.admin", address);
+        ApiClient admin = signIn("demo.admin");
+
+        assertThat(count("select count(*) from audit_event where details::text like '%clientAddress%'"))
+                .as("recorded, but not shown")
+                .isPositive();
+        assertThat(admin.get("/api/v1/audit?action=LOGIN_SUCCEEDED").expect(200).body())
+                .contains("LOGIN_SUCCEEDED")
+                .doesNotContain("clientAddress", address);
+    }
+
+    @Test
     void visitorsCannotLockEachOtherOut() {
         ApiClient admin = signIn("demo.admin");
         ApiClient nurse = signIn("demo.nurse");
