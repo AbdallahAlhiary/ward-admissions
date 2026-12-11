@@ -646,11 +646,13 @@ section + section .work-group-title {
   max-width: 40rem;
 }
 
+/* Top-aligned rather than centred: the demo accounts arrive a moment after the page, and growing downwards keeps
+   the form where it first appeared. */
 .signin-form {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: var(--space-10) var(--space-6);
+  padding: clamp(3rem, 14vh, 9rem) var(--space-6) var(--space-10);
 }
 .signin-form > div {
   width: min(25rem, 100%);
@@ -746,6 +748,7 @@ button.demo-account:hover .go {
 @media (max-width: 960px) {
   .signin {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
   }
   .signin-intro {
     gap: var(--space-5);

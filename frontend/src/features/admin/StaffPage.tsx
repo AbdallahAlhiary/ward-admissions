@@ -99,8 +99,7 @@ export function StaffPage() {
                                       {s.active && w && (
                                         <button
                                           type="button"
-                                          className="btn btn-ghost"
-                                          style={{ minHeight: 0, padding: 0, width: 16, height: 16 }}
+                                          className="chip-remove"
                                           aria-label={`Remove ${s.displayName} from ${w.name}`}
                                           onClick={() => setOpen({ kind: "unassign", staff: s, ward: w })}
                                         >
