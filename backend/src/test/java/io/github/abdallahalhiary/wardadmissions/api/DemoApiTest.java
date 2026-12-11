@@ -183,6 +183,9 @@ class DemoApiTest {
         // Reading is not limited, and another address is not affected.
         assertThat(nurse.get("/api/v1/admissions").status()).isEqualTo(200);
         signIn("demo.doctor", nextAddress());
+        // Signing out still works, so nobody is left signed in without knowing it.
+        nurse.postOnce("/api/v1/auth/logout", Map.of()).expect(204);
+        nurse.get("/api/v1/auth/me").expect(401);
     }
 
     @Test

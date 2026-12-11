@@ -18,12 +18,14 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Demo deployments only: caps how many state-changing requests one client address can make per minute, so a script
- * cannot fill the free database or keep the service busy for everyone else. Reads are not limited. The count is kept
- * in memory, which is enough for the single instance a demo runs as; the address is the one the proxy vouched for.
+ * cannot fill the free database or keep the service busy for everyone else. Reads are not limited, and neither is
+ * signing out, which must always work. The count is kept in memory, which is enough for the single instance a demo
+ * runs as; the address is the one the proxy vouched for.
  */
 public final class DemoWriteLimitFilter extends OncePerRequestFilter {
 
     private static final Set<String> WRITES = Set.of("POST", "PUT", "PATCH", "DELETE");
+    private static final String SIGN_OUT = "/api/v1/auth/logout";
     private static final Duration WINDOW = Duration.ofMinutes(1);
     private static final int MAX_TRACKED = 10_000;
 
@@ -42,7 +44,8 @@ public final class DemoWriteLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !WRITES.contains(request.getMethod()) || !request.getRequestURI().startsWith("/api/");
+        String path = request.getRequestURI();
+        return !WRITES.contains(request.getMethod()) || !path.startsWith("/api/") || path.equals(SIGN_OUT);
     }
 
     @Override
