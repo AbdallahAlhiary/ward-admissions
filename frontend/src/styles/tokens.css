@@ -4,11 +4,11 @@
  * cool linen ground. Colour is otherwise kept for meaning: green for a free bed, amber for a bed about to free up
  * or an urgent order, red for overdue and STAT. Status colour always travels with a word or an icon.
  * Dark mode is drawn separately (a low-glare night-shift palette), not inverted.
- * Type: Atkinson Hyperlegible Next, drawn for legibility at small sizes, and its mono for hospital numbers,
- * where 0/O and 1/l must never be confused. Both are self-hosted (SIL Open Font License). */
+ * Type: IBM Plex Sans for text and figures (open zero, clear tabular numerals at every size), and Atkinson
+ * Hyperlegible Mono for hospital numbers, where its slashed 0 keeps 0 and O apart. Both are self-hosted (SIL OFL). */
 
 :root {
-  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-sans: "IBM Plex Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
 
   /* Type scale: a minor third from a 15px base, tightened at the top for page titles. */

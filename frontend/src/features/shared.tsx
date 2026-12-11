@@ -95,10 +95,10 @@ export function OrderStatusBadge({ status, overdue }: { status: string; overdue?
 export function dischargeOutlook(date: string | null, today = hospitalToday()): { text: string; tone: Tone; soon: boolean } | null {
   if (!date) return null;
   const days = daysBetween(today, date);
-  if (days < 0) return { text: `Planned ${formatDateShort(date)} (passed)`, tone: "danger", soon: true };
-  if (days === 0) return { text: "Planned discharge today", tone: "warn", soon: true };
-  if (days === 1) return { text: "Planned discharge tomorrow", tone: "warn", soon: true };
-  return { text: `Planned discharge ${formatDateShort(date)}`, tone: "neutral", soon: false };
+  if (days < 0) return { text: `Discharge was due ${formatDateShort(date)}`, tone: "danger", soon: true };
+  if (days === 0) return { text: "Going home today", tone: "warn", soon: true };
+  if (days === 1) return { text: "Going home tomorrow", tone: "warn", soon: true };
+  return { text: `Going home ${formatDateShort(date)}`, tone: "neutral", soon: false };
 }
 
 export type BedState = "free" | "occupied" | "leaving" | "oos";

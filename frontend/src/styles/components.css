@@ -165,6 +165,11 @@
   font-variant-numeric: tabular-nums;
   line-height: 1.05;
 }
+/* A count of nothing stays readable but steps back, so the figures that need attention lead. */
+.figure[data-zero] dd {
+  color: var(--text-3);
+  font-weight: var(--weight-regular);
+}
 .figure .note {
   display: block;
   margin-top: var(--space-2);

@@ -62,7 +62,7 @@ describe("bed board status", () => {
     expect(bedState(bed({ occupied: true, expectedDischargeDate: "2026-12-12" }), today)).toBe("occupied");
     expect(bedState(bed({ occupied: true, expectedDischargeDate: "2026-12-09" }), today)).toBe("leaving");
     expect(bedState(bed({ occupied: true, expectedDischargeDate: "2026-12-06" }), today)).toBe("leaving");
-    expect(dischargeOutlook("2026-12-06", today)?.text).toBe("Planned 6 Dec (passed)");
+    expect(dischargeOutlook("2026-12-06", today)?.text).toBe("Discharge was due 6 Dec");
   });
 
   it("computes occupancy over beds in service, and none for a ward with none", () => {

@@ -79,19 +79,19 @@ function ShiftSummary({ items }: { items: WorklistResponse[] }) {
   const stat = items.filter((i) => i.priority === "STAT").length;
   return (
     <ul className="shift-summary" aria-label="Summary">
-      <li data-tone={overdue ? "danger" : undefined}>
+      <li data-tone={overdue ? "danger" : undefined} data-zero={overdue === 0 || undefined}>
         <b>{overdue}</b>
         <span>Overdue</span>
       </li>
-      <li>
+      <li data-zero={count("soon") === 0 || undefined}>
         <b>{count("soon")}</b>
         <span>Due in the next 2 hours</span>
       </li>
-      <li>
+      <li data-zero={count("later") === 0 || undefined}>
         <b>{count("later")}</b>
         <span>Later</span>
       </li>
-      <li data-tone={stat ? "danger" : undefined}>
+      <li data-tone={stat ? "danger" : undefined} data-zero={stat === 0 || undefined}>
         <b>{stat}</b>
         <span>STAT orders</span>
       </li>

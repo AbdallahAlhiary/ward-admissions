@@ -296,7 +296,6 @@ function BedRow({
         <span className="bed-status">{STATUS_WORD[state]}</span>
       </div>
       <div className="bed-main">
-        {state === "free" && <span className="meta">Ready for a patient</span>}
         {state === "oos" && <span className="meta">{bed.outOfServiceReason ?? "No reason recorded"}</span>}
         {named && (
           <Link to={`/admissions/${bed.admissionId}`}>

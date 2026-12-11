@@ -82,33 +82,17 @@ export function SignInPage() {
     <div className="signin">
       <aside className="signin-intro" aria-label="About Ward Admissions">
         <Wordmark />
-        <div>
-          <h2>The ward, bed by bed.</h2>
+        <div className="signin-pitch">
+          <h2>Admissions, beds and ward procedures for a small hospital.</h2>
           <p className="lede">
-            Admissions, transfers, discharges and ward procedures for a small hospital, with each member of staff
-            seeing only what their role allows.
+            Administrators see capacity and figures, doctors see their own patients, and nurses see their ward&rsquo;s
+            work, most urgent first. Nobody sees more than their role allows.
           </p>
         </div>
-        <div className="stack" style={{ gap: "var(--space-6)" }}>
-          <ul className="signin-roles">
-            <li>
-              <strong>Administrators</strong>
-              Wards, beds, staff and the procedure catalogue. Figures only, no patient details.
-            </li>
-            <li>
-              <strong>Doctors</strong>
-              Admit, transfer, order procedures and discharge their patients.
-            </li>
-            <li>
-              <strong>Nurses</strong>
-              A worklist of due procedures on their ward, most urgent first.
-            </li>
-          </ul>
-          <p className="fine">
-            A portfolio project. Every patient, staff member and record is invented, and the system has not been
-            assessed for clinical use.
-          </p>
-        </div>
+        <p className="fine">
+          A portfolio project. Every patient, staff member and record is invented, and the system has not been assessed
+          for clinical use.
+        </p>
       </aside>
 
       <main className="signin-form">

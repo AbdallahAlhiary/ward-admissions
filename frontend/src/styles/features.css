@@ -126,6 +126,15 @@
 .ward-head .legend {
   justify-content: flex-end;
 }
+@media (max-width: 560px) {
+  .ward-head .capacity {
+    align-items: flex-start;
+    max-width: none;
+  }
+  .ward-head .legend {
+    justify-content: flex-start;
+  }
+}
 
 .rooms {
   display: grid;
@@ -290,7 +299,7 @@
 
 .bed[data-state="free"] {
   --edge: var(--free-strong);
-  background: color-mix(in srgb, var(--free-soft) 70%, var(--surface));
+  background: color-mix(in srgb, var(--free-soft) 38%, var(--surface));
   border-color: var(--free-border);
 }
 .bed[data-state="free"] .btn-secondary {
@@ -518,6 +527,10 @@ section + section .work-group-title {
   font-size: var(--text-sm);
   color: var(--text-2);
 }
+.shift-summary li[data-zero] b {
+  color: var(--text-3);
+  font-weight: var(--weight-regular);
+}
 .shift-summary li[data-tone="danger"] b {
   color: var(--danger);
 }
@@ -596,7 +609,7 @@ section + section .work-group-title {
 .signin {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
   background: var(--bg);
 }
 .signin-intro {
@@ -614,11 +627,11 @@ section + section .work-group-title {
   font-size: var(--text-lg);
 }
 .signin-intro h2 {
-  font-size: clamp(2rem, 3.4vw, 3.1rem);
+  font-size: clamp(1.75rem, 2.6vw, 2.5rem);
   font-weight: 640;
-  letter-spacing: -0.035em;
-  line-height: 1.06;
-  max-width: 15ch;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  max-width: 20ch;
 }
 .signin-intro .lede {
   margin-top: var(--space-5);
@@ -627,53 +640,10 @@ section + section .work-group-title {
   color: var(--on-ink-2);
   max-width: 34rem;
 }
-.signin-roles {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-5);
-  max-width: 44rem;
-}
-.signin-roles li {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding-top: var(--space-3);
-  border-top: 1px solid rgb(255 255 255 / 0.18);
-  font-size: var(--text-sm);
-  color: var(--on-ink-2);
-}
-.signin-roles strong {
-  color: var(--on-ink);
-  font-size: var(--text-base);
-}
 .signin-intro .fine {
   font-size: var(--text-xs);
   color: var(--on-ink-2);
   max-width: 40rem;
-}
-/* A quiet echo of the bed board behind the headline: rows of beds, a few free. Decorative only. */
-.signin-plan {
-  position: absolute;
-  right: -2rem;
-  top: 50%;
-  transform: translateY(-50%);
-  display: grid;
-  grid-template-columns: repeat(6, 1.1rem);
-  gap: 6px;
-  opacity: 0.16;
-  pointer-events: none;
-}
-.signin-plan span {
-  height: 2rem;
-  border-radius: 2px;
-  background: var(--on-ink);
-}
-.signin-plan span[data-free] {
-  background: var(--free-strong);
-  opacity: 1;
 }
 
 .signin-form {
@@ -786,8 +756,6 @@ button.demo-account:hover .go {
     max-width: none;
   }
   .signin-intro .lede,
-  .signin-roles,
-  .signin-plan,
   .signin-intro .fine {
     display: none;
   }

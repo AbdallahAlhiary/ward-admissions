@@ -314,7 +314,7 @@ export function Figure({
   tone?: "danger" | "warn" | undefined;
 }) {
   return (
-    <div className="figure" data-tone={tone}>
+    <div className="figure" data-tone={tone} data-zero={value === 0 || undefined}>
       <dt>{label}</dt>
       <dd>
         {value}
