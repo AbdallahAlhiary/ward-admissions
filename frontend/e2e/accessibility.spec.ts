@@ -102,6 +102,8 @@ for (const [device, viewport] of [
       await nav.getByRole("link", { name: "Bed board" }).click();
       await expect(page.getByRole("heading", { level: 1, name: "Bed board" })).toBeVisible();
       await expect(nav.getByRole("link", { name: "Bed board" })).toBeHidden();
+      // Let the board's per-ward requests finish before the next sign-in clears the cookies under them.
+      await page.waitForLoadState("networkidle");
     }
   });
 }
