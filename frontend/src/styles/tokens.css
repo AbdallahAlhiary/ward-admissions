@@ -1,0 +1,233 @@
+/* Design tokens.
+ *
+ * The palette is built around "night ink", the deep blue-black of the masthead and the primary actions, on a
+ * cool linen ground. Colour is otherwise kept for meaning: green for a free bed, amber for a bed about to free up
+ * or an urgent order, red for overdue and STAT. Status colour always travels with a word or an icon.
+ * Dark mode is drawn separately (a low-glare night-shift palette), not inverted.
+ * Type: Atkinson Hyperlegible Next, drawn for legibility at small sizes, and its mono for hospital numbers,
+ * where 0/O and 1/l must never be confused. Both are self-hosted (SIL Open Font License). */
+
+:root {
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
+
+  /* Type scale: a minor third from a 15px base, tightened at the top for page titles. */
+  --text-xs: 0.75rem; /* 12 */
+  --text-sm: 0.8125rem; /* 13 */
+  --text-base: 0.9375rem; /* 15 */
+  --text-md: 1.0625rem; /* 17 */
+  --text-lg: 1.25rem; /* 20 */
+  --text-xl: 1.5rem; /* 24 */
+  --text-2xl: 1.875rem; /* 30 */
+  --text-3xl: 2.375rem; /* 38 */
+
+  --leading-tight: 1.2;
+  --leading: 1.5;
+
+  --weight-regular: 400;
+  --weight-medium: 520;
+  --weight-semibold: 620;
+  --weight-bold: 720;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Small radii: this is an instrument, not a brochure. */
+  --radius-sm: 3px;
+  --radius: 5px;
+  --radius-lg: 7px;
+
+  --masthead-height: 3.5rem;
+  --content-max: 92rem;
+  --gutter: clamp(1rem, 2.2vw, 2rem);
+
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --fast: 120ms;
+  --medium: 200ms;
+}
+
+/* ---------- Light ---------- */
+:root,
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --ink: #152033; /* night ink */
+  --ink-2: #24314a;
+  --ink-3: #34415b;
+  --on-ink: #f4f5f1;
+  --on-ink-2: #b5bdcc;
+
+  --bg: #eff1ec; /* linen */
+  --surface: #ffffff;
+  --surface-2: #f6f7f3;
+  --surface-3: #e7eae3;
+  --rule: #d9dcd4;
+  --rule-strong: #a7ada3;
+  --control-border: #8d94a0;
+
+  --text: #152033;
+  --text-2: #475163;
+  --text-3: #5f6777;
+
+  --action: var(--ink);
+  --action-hover: #22324f;
+  --on-action: #ffffff;
+  --link: #1d4fa0;
+  --link-hover: #153b78;
+  --focus: #2662d9;
+  --selected: #e4ebf7;
+  --selected-border: #6d8cc6;
+
+  --free: #17794c;
+  --free-strong: #239360;
+  --free-soft: #e1f2e8;
+  --free-border: #9ccfb2;
+
+  --occupied: #3b4a66;
+  --occupied-soft: #eef0f4;
+  --occupied-border: #b9c1cf;
+
+  --soon: #8a4d00;
+  --soon-strong: #d38b0b;
+  --soon-soft: #fcefd5;
+  --soon-border: #e9c179;
+
+  --danger: #b42318;
+  --danger-strong: #d23a2d;
+  --danger-soft: #fce9e6;
+  --danger-border: #eda69e;
+
+  --oos: #626a78;
+  --oos-hatch: #d3d7cf;
+
+  --ok: var(--free);
+  --ok-soft: var(--free-soft);
+  --ok-border: var(--free-border);
+  --warn: var(--soon);
+  --warn-soft: var(--soon-soft);
+  --warn-border: var(--soon-border);
+  --info: #2a4f8f;
+  --info-soft: #e6edf8;
+  --info-border: #aebfe0;
+
+  --chart-a: #3b4a66;
+  --chart-b: #239360;
+
+  --scrim: rgb(14 20 31 / 0.48);
+  --shadow-pop: 0 10px 30px rgb(14 20 31 / 0.16), 0 2px 6px rgb(14 20 31 / 0.08);
+  --shadow-modal: 0 24px 64px rgb(14 20 31 / 0.28);
+}
+
+/* ---------- Dark (night shift) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ink: #0a0f18;
+    --ink-2: #131b29;
+    --ink-3: #1f2a3d;
+    --on-ink: #e9ecf1;
+    --on-ink-2: #9aa4b6;
+    --bg: #0e141e;
+    --surface: #141b27;
+    --surface-2: #19212f;
+    --surface-3: #212b3b;
+    --rule: #263145;
+    --rule-strong: #3b475d;
+    --control-border: #5a667c;
+    --text: #e8ebf0;
+    --text-2: #aeb6c4;
+    --text-3: #8e98aa;
+    --action: #e8ebf0;
+    --action-hover: #ffffff;
+    --on-action: #0e141e;
+    --link: #8db3f2;
+    --link-hover: #b3cdf7;
+    --focus: #7aa7f5;
+    --selected: #1c2a44;
+    --selected-border: #4a6aa6;
+    --free: #5cc995;
+    --free-strong: #3fae79;
+    --free-soft: #11291e;
+    --free-border: #24583f;
+    --occupied: #b4bfd2;
+    --occupied-soft: #1a2232;
+    --occupied-border: #34405a;
+    --soon: #efb05a;
+    --soon-strong: #d99a3a;
+    --soon-soft: #2e220f;
+    --soon-border: #6b4d1b;
+    --danger: #f3877d;
+    --danger-strong: #e3594d;
+    --danger-soft: #341714;
+    --danger-border: #7a3129;
+    --oos: #98a2b3;
+    --oos-hatch: #2a3445;
+    --info: #9bb8ee;
+    --info-soft: #18233a;
+    --info-border: #34497a;
+    --chart-a: #8796b3;
+    --chart-b: #4fbf89;
+    --scrim: rgb(0 0 0 / 0.6);
+    --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
+    --shadow-modal: 0 24px 64px rgb(0 0 0 / 0.6);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #0a0f18;
+  --ink-2: #131b29;
+  --ink-3: #1f2a3d;
+  --on-ink: #e9ecf1;
+  --on-ink-2: #9aa4b6;
+  --bg: #0e141e;
+  --surface: #141b27;
+  --surface-2: #19212f;
+  --surface-3: #212b3b;
+  --rule: #263145;
+  --rule-strong: #3b475d;
+  --control-border: #5a667c;
+  --text: #e8ebf0;
+  --text-2: #aeb6c4;
+  --text-3: #8e98aa;
+  --action: #e8ebf0;
+  --action-hover: #ffffff;
+  --on-action: #0e141e;
+  --link: #8db3f2;
+  --link-hover: #b3cdf7;
+  --focus: #7aa7f5;
+  --selected: #1c2a44;
+  --selected-border: #4a6aa6;
+  --free: #5cc995;
+  --free-strong: #3fae79;
+  --free-soft: #11291e;
+  --free-border: #24583f;
+  --occupied: #b4bfd2;
+  --occupied-soft: #1a2232;
+  --occupied-border: #34405a;
+  --soon: #efb05a;
+  --soon-strong: #d99a3a;
+  --soon-soft: #2e220f;
+  --soon-border: #6b4d1b;
+  --danger: #f3877d;
+  --danger-strong: #e3594d;
+  --danger-soft: #341714;
+  --danger-border: #7a3129;
+  --oos: #98a2b3;
+  --oos-hatch: #2a3445;
+  --info: #9bb8ee;
+  --info-soft: #18233a;
+  --info-border: #34497a;
+  --chart-a: #8796b3;
+  --chart-b: #4fbf89;
+  --scrim: rgb(0 0 0 / 0.6);
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.45);
+  --shadow-modal: 0 24px 64px rgb(0 0 0 / 0.6);
+}

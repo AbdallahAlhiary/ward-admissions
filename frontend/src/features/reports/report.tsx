@@ -98,7 +98,7 @@ export function DailyChart({ report }: { report: ReportResponse }) {
   const bottom = 22;
   const plotH = height - bottom - 8;
   const slot = (width - left) / rows.length;
-  const barW = Math.max(2, Math.min(10, slot / 2 - 2));
+  const barW = Math.max(2, Math.min(14, slot / 2 - 3));
   const step = Math.ceil(rows.length / 10);
   const ticks = niceTicks(max);
   const totalA = rows.reduce((s, r) => s + r.admissions, 0);
@@ -137,10 +137,10 @@ export function DailyChart({ report }: { report: ReportResponse }) {
       </svg>
       <figcaption className="legend" style={{ marginTop: "var(--space-2)" }}>
         <span className="row" style={{ gap: 6 }}>
-          <i className="occupied" /> Admissions ({totalA})
+          <i data-series="a" /> Admissions ({totalA})
         </span>
         <span className="row" style={{ gap: 6 }}>
-          <i style={{ background: "var(--accent)" }} /> Discharges ({totalD})
+          <i data-series="b" /> Discharges ({totalD})
         </span>
       </figcaption>
     </figure>

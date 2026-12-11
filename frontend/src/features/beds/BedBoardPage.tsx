@@ -9,7 +9,7 @@ import { keys, useWards } from "../../api/queries";
 import { can, isDoctor } from "../../auth/permissions";
 import { useMe } from "../../auth/session";
 import { formatTime, hospitalToday } from "../../lib/format";
-import { Badge, Button, EmptyState, Field, PageHeader, SearchInput, Segmented, Select } from "../../ui/components";
+import { Button, EmptyState, Field, PageHeader, SearchInput, Segmented, Select } from "../../ui/components";
 import { IconBed, IconRefresh, IconWrench } from "../../ui/icons";
 import { ErrorState, QueryState } from "../../ui/QueryState";
 import { CapacityBar, bedState, dischargeOutlook, occupancyPercent, type BedState } from "../shared";
@@ -21,7 +21,7 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: "all", label: "All beds" },
   { value: "free", label: "Available" },
   { value: "occupied", label: "Occupied" },
-  { value: "leaving", label: "Leaving soon" },
+  { value: "leaving", label: "Going home soon" },
   { value: "oos", label: "Out of service" },
 ];
 
@@ -54,6 +54,7 @@ export function BedBoardPage() {
     })),
   });
   const updatedAt = Math.max(0, ...boards.map((b) => b.dataUpdatedAt));
+  const today = hospitalToday();
   const refreshing = boards.some((b) => b.isFetching) || wards.isFetching;
 
   return (
@@ -62,8 +63,8 @@ export function BedBoardPage() {
         title="Bed board"
         description={
           me.role === "ADMIN"
-            ? "Capacity across the hospital. Patient details are not shown to administrators."
-            : "Live bed status. Names appear for patients whose records you can open."
+            ? "Every bed in the hospital. Patient details are not shown to administrators."
+            : "Every bed, live. Names show only for patients whose records you can open."
         }
         actions={
           <>
@@ -125,28 +126,33 @@ export function BedBoardPage() {
               An administrator creates wards, rooms and beds under Wards and beds.
             </EmptyState>
           ) : (
-            <div className="stack" style={{ gap: "var(--space-8)" }}>
+            <div className="wards">
               {shown.map((ward, i) => {
                 const board = boards[i]!;
                 return (
                   <section key={ward.id} className="ward-block" aria-labelledby={`ward-${ward.id}`}>
-                    <div className="ward-block-header">
-                      <div className="stack-sm">
+                    <header className="ward-head">
+                      <div className="ward-title">
                         <h2 id={`ward-${ward.id}`}>
-                          {ward.name} <span className="subtle mono">{ward.code}</span>
+                          {ward.name} <span className="ward-code">{ward.code}</span>
                         </h2>
-                        <p className="muted">
+                        <p>
                           {ward.beds} beds
-                          {occupancyPercent(ward) !== null && <> · {occupancyPercent(ward)}% of usable beds occupied</>}
+                          {occupancyPercent(ward) !== null && <>, {occupancyPercent(ward)}% of usable beds occupied</>}
                         </p>
                       </div>
-                      <CapacityBar ward={ward} label={ward.name} />
-                    </div>
+                      <CapacityBar
+                        ward={ward}
+                        label={ward.name}
+                        beds={board.data ? sortBeds(board.data).map((b) => bedState(b, today)) : undefined}
+                      />
+                    </header>
                     {board.isPending ? (
-                      <div className="rooms">
+                      <div className="rooms" role="status">
+                        <span className="visually-hidden">Loading beds</span>
                         {[0, 1, 2].map((k) => (
                           <div key={k} className="room">
-                            <div className="skeleton" style={{ height: 150 }} />
+                            <div className="skeleton" style={{ height: 180 }} />
                           </div>
                         ))}
                       </div>
@@ -226,13 +232,19 @@ function Rooms({
   }
   return (
     <div className="rooms">
-      {rooms.map(([room, roomBeds]) => (
-        <div key={room} className="room">
-          <h3>{room}</h3>
-          <ul className="beds">
-            {roomBeds
-              .sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
-              .map((bed) => (
+      {rooms.map(([room, roomBeds]) => {
+        const free = roomBeds.filter((b) => bedState(b, today) === "free").length;
+        return (
+          <section key={room} className="room" aria-label={room}>
+            <h3 className="room-label">
+              {room}
+              <span>
+                {roomBeds.length} {roomBeds.length === 1 ? "bed" : "beds"}
+                {free > 0 && <>, {free} available</>}
+              </span>
+            </h3>
+            <ul className="beds">
+              {sortBeds(roomBeds).map((bed) => (
                 <BedRow
                   key={bed.id}
                   bed={bed}
@@ -243,10 +255,19 @@ function Rooms({
                   canService={canService}
                 />
               ))}
-          </ul>
-        </div>
-      ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
+  );
+}
+
+function sortBeds(beds: BedResponse[]): BedResponse[] {
+  return [...beds].sort(
+    (a, b) =>
+      a.room.localeCompare(b.room, undefined, { numeric: true }) ||
+      a.label.localeCompare(b.label, undefined, { numeric: true }),
   );
 }
 
@@ -267,61 +288,62 @@ function BedRow({
 }) {
   const state = bedState(bed, today);
   const outlook = dischargeOutlook(bed.expectedDischargeDate, today);
+  const named = (state === "occupied" || state === "leaving") && bed.patientName && bed.admissionId;
   return (
     <li className="bed" data-state={state} data-testid={`bed-${bed.label}`}>
-      <span className="bed-label">{bed.label}</span>
-      <div className="bed-main">
-        {state === "free" && (
-          <>
-            <span className="name">Available</span>
-            <span className="meta">Ready for a patient</span>
-          </>
-        )}
-        {state === "oos" && (
-          <>
-            <span className="name">Out of service</span>
-            <span className="meta">{bed.outOfServiceReason ?? "No reason recorded"}</span>
-          </>
-        )}
-        {(state === "occupied" || state === "leaving") &&
-          (bed.patientName && bed.admissionId ? (
-            <Link to={`/admissions/${bed.admissionId}`}>
-              <span className="name">{bed.patientName}</span>
-              <span className="meta">
-                <span className="mono">{bed.hospitalNumber}</span>
-                {outlook && <> · {outlook.text}</>}
-              </span>
-            </Link>
-          ) : (
-            <>
-              <span className="name">Occupied</span>
-              <span className="meta">{outlook ? outlook.text : "Patient details restricted"}</span>
-            </>
-          ))}
+      <div className="bed-top">
+        <span className="bed-label">{bed.label}</span>
+        <span className="bed-status">{STATUS_WORD[state]}</span>
       </div>
-      <div className="bed-side">
-        {state === "free" && canAdmit && (
-          <Link
-            className="btn btn-secondary btn-sm"
-            to={`/admit?ward=${ward.id}&bed=${bed.id}`}
-            aria-label={`Admit a patient to bed ${bed.label}`}
-          >
-            Admit
+      <div className="bed-main">
+        {state === "free" && <span className="meta">Ready for a patient</span>}
+        {state === "oos" && <span className="meta">{bed.outOfServiceReason ?? "No reason recorded"}</span>}
+        {named && (
+          <Link to={`/admissions/${bed.admissionId}`}>
+            <span className="name">{bed.patientName}</span>
+            <span className="mono hn">{bed.hospitalNumber}</span>
           </Link>
         )}
-        {state === "leaving" && <Badge tone={outlook?.tone ?? "warn"}>{outlook?.tone === "danger" ? "Overdue" : "Soon"}</Badge>}
-        {(state === "free" || state === "oos") && canService && (
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={<IconWrench size={14} />}
-            onClick={() => onService(bed)}
-            aria-label={state === "free" ? `Take bed ${bed.label} out of service` : `Return bed ${bed.label} to service`}
-          >
-            {state === "free" ? "Out of service" : "Return"}
-          </Button>
+        {(state === "occupied" || state === "leaving") && !named && (
+          <span className="meta">{bed.patientName ? bed.patientName : "Patient details restricted"}</span>
+        )}
+        {outlook && (state === "occupied" || state === "leaving") && (
+          <span className="discharge" data-tone={outlook.tone}>
+            {outlook.text}
+          </span>
         )}
       </div>
+      {((state === "free" && canAdmit) || ((state === "free" || state === "oos") && canService)) && (
+        <div className="bed-side">
+          {state === "free" && canAdmit && (
+            <Link
+              className="btn btn-secondary btn-sm"
+              to={`/admit?ward=${ward.id}&bed=${bed.id}`}
+              aria-label={`Admit a patient to bed ${bed.label}`}
+            >
+              Admit
+            </Link>
+          )}
+          {(state === "free" || state === "oos") && canService && (
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<IconWrench size={14} />}
+              onClick={() => onService(bed)}
+              aria-label={state === "free" ? `Take bed ${bed.label} out of service` : `Return bed ${bed.label} to service`}
+            >
+              {state === "free" ? "Out of service" : "Return to service"}
+            </Button>
+          )}
+        </div>
+      )}
     </li>
   );
 }
+
+const STATUS_WORD: Record<BedState, string> = {
+  free: "Available",
+  occupied: "Occupied",
+  leaving: "Going home",
+  oos: "Out of service",
+};

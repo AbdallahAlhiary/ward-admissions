@@ -4,29 +4,64 @@ import { daysBetween, formatDateShort, hospitalToday } from "../lib/format";
 import { Badge, type Tone } from "../ui/components";
 import { IconAlert, IconClock } from "../ui/icons";
 
-export function CapacityBar({ ward, label }: { ward: Pick<WardResponse, "beds" | "occupied" | "outOfService" | "available">; label: string }) {
+/**
+ * Ward capacity as a strip of cells, one per bed: taken, free, out of service. Counting beds you can see is
+ * quicker than reading a percentage, and it is the same picture the bed board draws in full. Large wards fall back
+ * to a proportional bar.
+ */
+export function CapacityBar({
+  ward,
+  label,
+  beds,
+  compact,
+}: {
+  ward: Pick<WardResponse, "beds" | "occupied" | "outOfService" | "available">;
+  label: string;
+  /** The beds themselves, when known, so each cell shows its own bed (including "due to go home"). */
+  beds?: BedState[] | undefined;
+  compact?: boolean | undefined;
+}) {
+  const cells: BedState[] =
+    beds ??
+    [
+      ...Array<BedState>(ward.occupied).fill("occupied"),
+      ...Array<BedState>(ward.available).fill("free"),
+      ...Array<BedState>(ward.outOfService).fill("oos"),
+    ];
+  const leaving = cells.filter((c) => c === "leaving").length;
+  const proportional = cells.length > 48;
   const total = Math.max(ward.beds, 1);
-  const pct = (n: number) => `${(n / total) * 100}%`;
   return (
-    <div className="capacity">
+    <div className={compact ? "capacity compact" : "capacity"}>
       <div
-        className="capacity-bar"
+        className={proportional ? "bed-strip proportional" : "bed-strip"}
         role="img"
-        aria-label={`${label}: ${ward.occupied} occupied, ${ward.available} available, ${ward.outOfService} out of service, of ${ward.beds} beds`}
+        aria-label={`${label}: ${ward.occupied} occupied${leaving ? ` (${leaving} due to go home)` : ""}, ${ward.available} available, ${ward.outOfService} out of service, of ${ward.beds} beds`}
       >
-        {ward.occupied > 0 && <span className="occupied" style={{ width: pct(ward.occupied) }} />}
-        {ward.available > 0 && <span className="free" style={{ width: pct(ward.available) }} />}
-        {ward.outOfService > 0 && <span className="oos" style={{ width: pct(ward.outOfService) }} />}
+        {proportional ? (
+          <>
+            {ward.occupied > 0 && <span data-state="occupied" style={{ flexGrow: ward.occupied / total }} />}
+            {ward.available > 0 && <span data-state="free" style={{ flexGrow: ward.available / total }} />}
+            {ward.outOfService > 0 && <span data-state="oos" style={{ flexGrow: ward.outOfService / total }} />}
+          </>
+        ) : (
+          cells.map((state, i) => <span key={i} data-state={state} />)
+        )}
       </div>
       <ul className="legend" aria-hidden="true">
         <li>
-          <i className="occupied" /> {ward.occupied} occupied
+          <i data-state="occupied" /> <b>{ward.occupied}</b> occupied
+        </li>
+        {leaving > 0 && (
+          <li>
+            <i data-state="leaving" /> <b>{leaving}</b> due to go home
+          </li>
+        )}
+        <li>
+          <i data-state="free" /> <b>{ward.available}</b> available
         </li>
         <li>
-          <i className="free" /> {ward.available} available
-        </li>
-        <li>
-          <i className="oos" /> {ward.outOfService} out of service
+          <i data-state="oos" /> <b>{ward.outOfService}</b> out of service
         </li>
       </ul>
     </div>
@@ -38,19 +73,14 @@ export function occupancyPercent(ward: Pick<WardResponse, "beds" | "occupied" | 
   return usable > 0 ? Math.round((ward.occupied / usable) * 100) : null;
 }
 
-const PRIORITY: Record<string, { tone: Tone; label: string }> = {
-  STAT: { tone: "danger", label: "STAT" },
-  URGENT: { tone: "warn", label: "Urgent" },
-  ROUTINE: { tone: "neutral", label: "Routine" },
-};
+const PRIORITY_LABEL: Record<string, string> = { STAT: "STAT", URGENT: "Urgent", ROUTINE: "Routine" };
 
 export function PriorityBadge({ priority }: { priority: string }) {
-  const p = PRIORITY[priority] ?? { tone: "neutral" as Tone, label: priority };
   return (
-    <Badge tone={p.tone}>
+    <span className="priority" data-priority={priority}>
       <span className="visually-hidden">Priority </span>
-      {p.label}
-    </Badge>
+      {PRIORITY_LABEL[priority] ?? priority}
+    </span>
   );
 }
 

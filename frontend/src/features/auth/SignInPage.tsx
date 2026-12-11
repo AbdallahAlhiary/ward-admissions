@@ -7,7 +7,8 @@ import { keys } from "../../api/queries";
 import { ROLE_LABEL } from "../../auth/permissions";
 import { useSession, type Role } from "../../auth/session";
 import { Alert, Button, Field, Input } from "../../ui/components";
-import { IconArrowRight, IconBed } from "../../ui/icons";
+import { Wordmark } from "../../ui/Brand";
+import { IconChevronRight } from "../../ui/icons";
 
 interface DemoInfo {
   demo: boolean;
@@ -80,27 +81,34 @@ export function SignInPage() {
   return (
     <div className="signin">
       <aside className="signin-intro" aria-label="About Ward Admissions">
-        <div className="stack">
-          <div className="row" style={{ fontWeight: 700, fontSize: "var(--text-md)" }}>
-            <span className="brand-mark" aria-hidden="true">
-              <IconBed size={16} />
-            </span>
-            Ward Admissions
-          </div>
+        <Wordmark />
+        <div>
+          <h2>The ward, bed by bed.</h2>
           <p className="lede">
-            Admissions, bed management and ward procedures for a small hospital: one shared picture of who is in
-            which bed, what they are waiting for, and what each member of staff may see.
+            Admissions, transfers, discharges and ward procedures for a small hospital, with each member of staff
+            seeing only what their role allows.
           </p>
-          <ul>
-            <li>Administrators run wards, beds, staff and the procedure catalogue, and see statistics only.</li>
-            <li>Doctors admit, transfer, order procedures and discharge their patients.</li>
-            <li>Nurses work from a prioritised list of due procedures on their ward.</li>
-          </ul>
         </div>
-        <p className="subtle">
-          A portfolio project. Every patient, member of staff and record here is invented, and the system has not
-          been assessed for clinical use.
-        </p>
+        <div className="stack" style={{ gap: "var(--space-6)" }}>
+          <ul className="signin-roles">
+            <li>
+              <strong>Administrators</strong>
+              Wards, beds, staff and the procedure catalogue. Figures only, no patient details.
+            </li>
+            <li>
+              <strong>Doctors</strong>
+              Admit, transfer, order procedures and discharge their patients.
+            </li>
+            <li>
+              <strong>Nurses</strong>
+              A worklist of due procedures on their ward, most urgent first.
+            </li>
+          </ul>
+          <p className="fine">
+            A portfolio project. Every patient, staff member and record is invented, and the system has not been
+            assessed for clinical use.
+          </p>
+        </div>
       </aside>
 
       <main className="signin-form">
@@ -151,15 +159,15 @@ export function SignInPage() {
           </form>
 
           {demo.data?.demo && (
-            <section className="stack-sm" aria-labelledby="demo-title">
-              <h2 id="demo-title" style={{ fontSize: "var(--text-base)" }}>
-                Explore the demo
-              </h2>
-              <p className="subtle">
-                {DEMO_PASSWORD
-                  ? "Sign in as one of the shared demo accounts. The demo is reset to its starting state every few hours."
-                  : "Shared demo accounts. The password is in the project README."}
-              </p>
+            <section className="demo-section" aria-labelledby="demo-title">
+              <div className="stack-sm">
+                <h2 id="demo-title">Try the demo</h2>
+                <p className="subtle">
+                  {DEMO_PASSWORD
+                    ? "Sign in with one of the shared accounts. The data returns to its starting state every few hours."
+                    : "Shared demo accounts. The password is in the project README."}
+                </p>
+              </div>
               <div className="demo-accounts">
                 {demo.data.accounts.map((account) =>
                   DEMO_PASSWORD ? (
@@ -170,16 +178,22 @@ export function SignInPage() {
                       disabled={busy !== null}
                       onClick={() => void submit(account.username, DEMO_PASSWORD, account.username)}
                     >
+                      <span className="role-initial" aria-hidden="true">
+                        {ROLE_LABEL[account.role].charAt(0)}
+                      </span>
                       <span className="who">
                         <strong>{ROLE_LABEL[account.role]}</strong>
                         <span>{account.description}</span>
                       </span>
-                      <span style={{ marginLeft: "auto" }}>
-                        {busy === account.username ? <span className="spinner" /> : <IconArrowRight />}
+                      <span className="go">
+                        {busy === account.username ? <span className="spinner" /> : <IconChevronRight />}
                       </span>
                     </button>
                   ) : (
                     <div key={account.username} className="demo-account">
+                      <span className="role-initial" aria-hidden="true">
+                        {ROLE_LABEL[account.role].charAt(0)}
+                      </span>
                       <span className="who">
                         <strong>
                           {ROLE_LABEL[account.role]}: <span className="mono">{account.username}</span>

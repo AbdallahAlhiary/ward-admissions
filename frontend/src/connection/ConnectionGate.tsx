@@ -1,11 +1,12 @@
 // The first thing the app does: ask GET /api/v1/health whether the API is ready. On the free hosting plan the API
-// sleeps after a quiet period and the first request wakes it, which takes up to about a minute. So the gate says
+// sleeps after a quiet period and the first request wakes it, which took 76 s when measured. So the gate says
 // "starting" while it waits (with the real elapsed time, no invented progress), keeps asking every few seconds,
-// and only calls it a failure after two minutes or on an answer that is not about waking up. It never pings the
+// and only calls it a failure after three minutes or on an answer that is not about waking up. It never pings the
 // server once the app is running: there is no keep-alive.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../api/generated";
 import { ApiError } from "../api/http";
+import { Wordmark } from "../ui/Brand";
 import { Button } from "../ui/components";
 import { IconAlert, IconRefresh } from "../ui/icons";
 
@@ -13,7 +14,7 @@ export type GateState = "checking" | "starting" | "ready" | "failed";
 
 /** Seconds before "checking" becomes "starting": a warm server answers in well under a second. */
 const QUIET_MS = 2500;
-const GIVE_UP_MS = 120_000;
+const GIVE_UP_MS = 180_000;
 const POLL_MS = 4000;
 
 export function useServerReadiness(): { state: GateState; elapsed: number; detail: string; retry: () => void } {
@@ -55,7 +56,7 @@ export function useServerReadiness(): { state: GateState; elapsed: number; detai
         setState("starting");
       }
       if (Date.now() - started > GIVE_UP_MS) {
-        setDetail("The server has not come up after two minutes.");
+        setDetail("The server has not come up after three minutes.");
         setState("failed");
         return;
       }
@@ -80,36 +81,37 @@ export function ConnectionGate({ children }: { children: ReactNode }) {
   return (
     <main className="gate">
       <div className="gate-card" role="status" aria-live="polite">
-        <div className="row">
-          <span className="brand-mark" aria-hidden="true">
-            WA
-          </span>
-          <strong>Ward Admissions</strong>
-        </div>
+        <Wordmark />
         {state === "checking" && (
-          <div className="row">
+          <div className="gate-progress">
             <span className="spinner" aria-hidden="true" />
             <span>Connecting to the server…</span>
           </div>
         )}
         {state === "starting" && (
           <>
-            <div className="row">
-              <span className="spinner" aria-hidden="true" />
-              <h1 style={{ fontSize: "var(--text-md)" }}>Starting the server</h1>
+            <div className="stack-sm">
+              <h1>Starting the server</h1>
+              <p className="muted">
+                The demo server is starting. This can take 1–2 minutes after inactivity. The page continues by
+                itself as soon as the server answers.
+              </p>
             </div>
-            <p className="muted">
-              This demo runs on a free hosting plan that pauses the server when nobody is using it. Waking it up
-              usually takes under a minute. The page will continue by itself as soon as the server answers.
-            </p>
-            <p className="subtle tabular">Waiting for {elapsed} s</p>
+            <div className="gate-progress">
+              <span className="bed-strip" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              <span>Waiting for {elapsed} s</span>
+            </div>
           </>
         )}
         {state === "failed" && (
           <>
             <div className="row" style={{ color: "var(--danger)" }}>
               <IconAlert />
-              <h1 style={{ fontSize: "var(--text-md)" }}>The server is not available</h1>
+              <h1>The server is not available</h1>
             </div>
             <p className="muted">{detail} Nothing has been lost; try again in a little while.</p>
             <div>

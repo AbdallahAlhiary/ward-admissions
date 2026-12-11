@@ -59,12 +59,43 @@ export function WorklistPage() {
         {(items) => {
           const visible = items.filter((i) => ward === "all" || i.ward === ward);
           return (
-            <WorklistPanel items={visible} onComplete={setCompleting} />
+            <>
+              <ShiftSummary items={visible} />
+              <WorklistPanel items={visible} onComplete={setCompleting} />
+            </>
           );
         }}
       </QueryState>
       {completing && <CompleteDialog item={completing} open onClose={() => setCompleting(null)} />}
     </div>
+  );
+}
+
+/** Counts for the shift at a glance, from the same grouping the list uses. */
+function ShiftSummary({ items }: { items: WorklistResponse[] }) {
+  const groups = groupWorklist(items);
+  const count = (key: string) => groups.find((g) => g.key === key)?.items.length ?? 0;
+  const overdue = count("overdue");
+  const stat = items.filter((i) => i.priority === "STAT").length;
+  return (
+    <ul className="shift-summary" aria-label="Summary">
+      <li data-tone={overdue ? "danger" : undefined}>
+        <b>{overdue}</b>
+        <span>Overdue</span>
+      </li>
+      <li>
+        <b>{count("soon")}</b>
+        <span>Due in the next 2 hours</span>
+      </li>
+      <li>
+        <b>{count("later")}</b>
+        <span>Later</span>
+      </li>
+      <li data-tone={stat ? "danger" : undefined}>
+        <b>{stat}</b>
+        <span>STAT orders</span>
+      </li>
+    </ul>
   );
 }
 
@@ -122,7 +153,7 @@ export function WorklistPanel({
 
 function WorkItem({ item, onComplete }: { item: WorklistResponse; onComplete: (item: WorklistResponse) => void }) {
   return (
-    <li className="work-item" data-overdue={item.overdue} data-testid={`work-${item.orderId}`}>
+    <li className="work-item" data-overdue={item.overdue} data-priority={item.priority} data-testid={`work-${item.orderId}`}>
       <div className="due">
         <strong>
           <time dateTime={item.dueAt}>{formatWhen(item.dueAt)}</time>
@@ -135,8 +166,11 @@ function WorkItem({ item, onComplete }: { item: WorklistResponse; onComplete: (i
           <PriorityBadge priority={item.priority} />
         </div>
         <div className="who">
-          <strong>{item.patientName}</strong> · <span className="mono">{item.hospitalNumber}</span> · Bed {item.bed} (
-          {item.ward})
+          <span className="bed-chip">
+            Bed {item.bed} <small>{item.ward}</small>
+          </span>
+          <strong>{item.patientName}</strong>
+          <span className="mono">{item.hospitalNumber}</span>
         </div>
         {item.instructions && <div className="instructions">{item.instructions}</div>}
       </div>

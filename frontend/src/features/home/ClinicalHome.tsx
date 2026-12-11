@@ -177,13 +177,18 @@ export function NurseHome() {
               </dl>
               <div className="grid grid-main-side">
                 <WorklistPanel items={items} onComplete={setCompleting} limit={8} title="Due now and next" />
-                <div className="stack">
-                  {myWards.map((w) => (
-                    <Panel key={w.id} title={`${w.name} beds`} actions={<Link to={`/beds?ward=${w.id}`}>Open board</Link>}>
-                      <CapacityBar ward={w} label={w.name} />
+                <div className="stack" style={{ gap: "var(--space-6)" }}>
+                  {myWards.length > 0 && (
+                    <Panel title="Beds" actions={<Link to="/beds">Open the bed board</Link>}>
+                      {myWards.map((w) => (
+                        <div key={w.id} className="ward-capacity">
+                          {myWards.length > 1 && <h3>{w.name}</h3>}
+                          <CapacityBar ward={w} label={w.name} />
+                        </div>
+                      ))}
                     </Panel>
-                  ))}
-                  <Panel title="Leaving soon" description="Planned discharge today or tomorrow" flush>
+                  )}
+                  <Panel title="Going home soon" description="Planned discharge today or tomorrow" flush>
                     {admissions.isSuccess && (
                       <SoonList items={admissions.data.filter((a) => daysBetween(today, a.expectedDischargeDate) <= 1)} today={today} />
                     )}
@@ -200,23 +205,28 @@ export function NurseHome() {
 }
 
 function SoonList({ items, today }: { items: AdmissionListItem[]; today: string }) {
-  if (items.length === 0) return <p className="muted" style={{ padding: "var(--space-4) var(--space-5)" }}>No planned discharges today or tomorrow.</p>;
+  if (items.length === 0) {
+    return (
+      <p className="muted" style={{ padding: "var(--space-4) var(--space-5)" }}>
+        No planned discharges today or tomorrow.
+      </p>
+    );
+  }
   return (
-    <ul className="worklist">
+    <ul className="leaving-list">
       {items
         .sort((a, b) => a.expectedDischargeDate.localeCompare(b.expectedDischargeDate))
         .map((a) => {
           const outlook = dischargeOutlook(a.expectedDischargeDate, today);
+          const days = daysBetween(today, a.expectedDischargeDate);
           return (
-            <li key={a.id} className="work-item" style={{ gridTemplateColumns: "4rem minmax(0,1fr) auto" }}>
-              <strong className="tabular">{a.bed}</strong>
-              <div className="what">
-                <Link to={`/admissions/${a.id}`} className="title">
-                  {a.patientName}
-                </Link>
+            <li key={a.id}>
+              <span className="bed-no">{a.bed}</span>
+              <span>
+                <Link to={`/admissions/${a.id}`}>{a.patientName}</Link>
                 <span className="who">{a.attendingDoctor}</span>
-              </div>
-              {outlook && <Badge tone={outlook.tone}>{daysBetween(today, a.expectedDischargeDate) < 0 ? "Passed" : daysBetween(today, a.expectedDischargeDate) === 0 ? "Today" : "Tomorrow"}</Badge>}
+              </span>
+              {outlook && <Badge tone={outlook.tone}>{days < 0 ? "Passed" : days === 0 ? "Today" : "Tomorrow"}</Badge>}
             </li>
           );
         })}

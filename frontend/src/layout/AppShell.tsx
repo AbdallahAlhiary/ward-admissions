@@ -1,34 +1,21 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+// The frame around every signed-in page: a dark masthead that holds the navigation, the hospital clock and the
+// account menu, so the page below gets the full width (the bed board needs it). On narrow screens the navigation
+// folds into a menu sheet under the masthead.
+import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { useWorklist } from "../api/queries";
 import { ROLE_LABEL } from "../auth/permissions";
 import { useMe, useSession, type Me } from "../auth/session";
 import { ConnectionBanner } from "../connection/ConnectionBanner";
-import { initials } from "../lib/format";
+import { HOSPITAL_TIME_ZONE, initials } from "../lib/format";
+import { Wordmark } from "../ui/Brand";
 import { IconButton } from "../ui/components";
-import {
-  IconBed,
-  IconBuilding,
-  IconChart,
-  IconClipboard,
-  IconFlask,
-  IconHome,
-  IconKey,
-  IconList,
-  IconLogout,
-  IconMenu,
-  IconMoon,
-  IconShield,
-  IconSun,
-  IconUserPlus,
-  IconUsers,
-} from "../ui/icons";
+import { IconKey, IconLogout, IconMenu, IconMoon, IconSun, IconX } from "../ui/icons";
 import { useTheme } from "./theme";
 
 interface NavItem {
   to: string;
   label: string;
-  icon: ReactNode;
   end?: boolean;
   count?: number;
 }
@@ -39,51 +26,46 @@ function navFor(me: Me, overdue: number): { title: string; items: NavItem[] }[] 
       {
         title: "Operations",
         items: [
-          { to: "/", label: "Overview", icon: <IconHome />, end: true },
-          { to: "/beds", label: "Bed board", icon: <IconBed /> },
-          { to: "/reports", label: "Reports", icon: <IconChart /> },
+          { to: "/", label: "Overview", end: true },
+          { to: "/beds", label: "Bed board" },
+          { to: "/reports", label: "Reports" },
         ],
       },
       {
         title: "Administration",
         items: [
-          { to: "/admin/wards", label: "Wards and beds", icon: <IconBuilding /> },
-          { to: "/admin/staff", label: "Staff", icon: <IconUsers /> },
-          { to: "/admin/procedures", label: "Procedure catalogue", icon: <IconFlask /> },
-          { to: "/admin/audit", label: "Audit trail", icon: <IconShield /> },
+          { to: "/admin/wards", label: "Wards and beds" },
+          { to: "/admin/staff", label: "Staff" },
+          { to: "/admin/procedures", label: "Procedures" },
+          { to: "/admin/audit", label: "Audit trail" },
         ],
       },
     ];
   }
-  const worklist: NavItem = {
-    to: "/worklist",
-    label: "Worklist",
-    icon: <IconList />,
-    ...(overdue > 0 ? { count: overdue } : {}),
-  };
+  const worklist: NavItem = { to: "/worklist", label: "Worklist", ...(overdue > 0 ? { count: overdue } : {}) };
   if (me.role === "DOCTOR") {
     return [
       {
         title: "Clinical",
         items: [
-          { to: "/", label: "My patients", icon: <IconHome />, end: true },
-          { to: "/admit", label: "Admit a patient", icon: <IconUserPlus /> },
-          { to: "/beds", label: "Bed board", icon: <IconBed /> },
+          { to: "/", label: "My patients", end: true },
+          { to: "/beds", label: "Bed board" },
           worklist,
-          { to: "/patients", label: "Patients", icon: <IconClipboard /> },
+          { to: "/patients", label: "Patients" },
+          { to: "/admit", label: "Admit" },
         ],
       },
-      { title: "Management", items: [{ to: "/reports", label: "Reports", icon: <IconChart /> }] },
+      { title: "Management", items: [{ to: "/reports", label: "Reports" }] },
     ];
   }
   return [
     {
       title: "Ward",
       items: [
-        { to: "/", label: "Ward overview", icon: <IconHome />, end: true },
+        { to: "/", label: "Ward", end: true },
         worklist,
-        { to: "/beds", label: "Bed board", icon: <IconBed /> },
-        { to: "/patients", label: "Patients", icon: <IconClipboard /> },
+        { to: "/beds", label: "Bed board" },
+        { to: "/patients", label: "Patients" },
       ],
     },
   ];
@@ -97,7 +79,7 @@ export function AppShell() {
   const overdue = worklist.data?.filter((w) => w.overdue).length ?? 0;
   const mainRef = useRef<HTMLElement>(null);
 
-  // Close the mobile menu on navigation and move focus to the new page's content.
+  // Close the menu sheet on navigation and move focus to the new page's content.
   const first = useRef(true);
   useEffect(() => {
     setNavOpen(false);
@@ -109,67 +91,69 @@ export function AppShell() {
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setNavOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [navOpen]);
+
+  const context =
+    me.wards.length > 0 ? me.wards.map((w) => w.name).join(", ") : me.role === "ADMIN" ? "All wards" : "No ward assigned";
+
   return (
-    <div className="app">
+    <div className="app" data-role={me.role.toLowerCase()}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <div className="demo-strip">
-        <strong>Portfolio demonstration.</strong>
-        <span>All patients, staff and records are fictional. Not a clinical system.</span>
-      </div>
-      <ConnectionBanner />
-
-      {navOpen && <button className="sidebar-scrim" aria-label="Close menu" onClick={() => setNavOpen(false)} />}
-      <aside className="sidebar" data-open={navOpen}>
-        <NavLink to="/" className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            <IconBed size={16} />
-          </span>
-          Ward Admissions
-        </NavLink>
-        <nav className="nav" aria-label="Main">
-          {navFor(me, overdue).map((group) => (
-            <div className="nav-group" key={group.title}>
-              <h2>{group.title}</h2>
-              <ul>
-                {group.items.map((item) => (
-                  <li key={item.to}>
-                    <NavLink to={item.to} end={item.end ?? false} className="nav-link">
-                      {item.icon}
-                      <span>{item.label}</span>
-                      {item.count !== undefined && (
-                        <span className="count" aria-label={`${item.count} overdue`}>
-                          {item.count}
-                        </span>
-                      )}
-                    </NavLink>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </nav>
-        <div className="sidebar-footer">Fictional data for demonstration. Times shown in hospital time.</div>
-      </aside>
-
-      <header className="topbar">
-        <IconButton label="Open menu" className="menu-button" onClick={() => setNavOpen(true)}>
-          <IconMenu />
-        </IconButton>
-        <div className="context">
-          {me.wards.length > 0 ? (
-            <span>
-              {me.wards.length === 1 ? "Ward" : "Wards"}: <strong>{me.wards.map((w) => w.name).join(", ")}</strong>
+      <div className="demo-line">Demonstration system. All patients, staff and records are fictional.</div>
+      <header className="masthead">
+        <div className="masthead-inner">
+          <IconButton
+            label={navOpen ? "Close menu" : "Open menu"}
+            className="menu-button masthead-icon"
+            aria-expanded={navOpen}
+            aria-controls="main-nav"
+            onClick={() => setNavOpen((o) => !o)}
+          >
+            {navOpen ? <IconX /> : <IconMenu />}
+          </IconButton>
+          <NavLink to="/" className="brand">
+            <Wordmark />
+          </NavLink>
+          <nav id="main-nav" className="nav" aria-label="Main" data-open={navOpen}>
+            {navFor(me, overdue).map((group) => (
+              <div className="nav-group" key={group.title}>
+                <h2>{group.title}</h2>
+                <ul>
+                  {group.items.map((item) => (
+                    <li key={item.to}>
+                      <NavLink to={item.to} end={item.end ?? false} className="nav-link">
+                        <span>{item.label}</span>
+                        {item.count !== undefined && (
+                          <span className="count" aria-label={`${item.count} overdue`}>
+                            {item.count}
+                          </span>
+                        )}
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+          <div className="masthead-end">
+            <span className="context" title={context}>
+              {context}
             </span>
-          ) : (
-            <span>{me.role === "ADMIN" ? "Hospital administration" : "No ward assignment"}</span>
-          )}
+            <HospitalClock />
+            <ThemeButton />
+            <UserMenu />
+          </div>
         </div>
-        <div className="spacer" />
-        <ThemeButton />
-        <UserMenu />
       </header>
+      {navOpen && <div className="nav-scrim" aria-hidden="true" onClick={() => setNavOpen(false)} />}
+      <ConnectionBanner />
 
       <main id="main" className="main" ref={mainRef} tabIndex={-1}>
         <Outlet />
@@ -178,11 +162,40 @@ export function AppShell() {
   );
 }
 
+const clockFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: HOSPITAL_TIME_ZONE,
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+const dayFormat = new Intl.DateTimeFormat("en-GB", {
+  timeZone: HOSPITAL_TIME_ZONE,
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
+
+/** The hospital's own clock: every due time in the app is in this zone. */
+function HospitalClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 15_000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <span className="clock" title="Hospital time">
+      <span className="visually-hidden">Hospital time </span>
+      <time dateTime={now.toISOString()}>{clockFormat.format(now)}</time>
+      <span className="clock-day">{dayFormat.format(now)}</span>
+    </span>
+  );
+}
+
 function ThemeButton() {
   const { effective, setChoice } = useTheme();
   const next = effective === "dark" ? "light" : "dark";
   return (
-    <IconButton label={`Switch to ${next} theme`} onClick={() => setChoice(next)}>
+    <IconButton label={`Switch to ${next} theme`} className="masthead-icon" onClick={() => setChoice(next)}>
       {effective === "dark" ? <IconSun /> : <IconMoon />}
     </IconButton>
   );
@@ -234,12 +247,10 @@ function UserMenu() {
       {open && (
         <div className="menu">
           <div className="menu-heading">
-            <div>
-              <strong>{me.displayName}</strong>
-            </div>
-            <div className="subtle">
-              {me.username} · {ROLE_LABEL[me.role]}
-            </div>
+            <strong>{me.displayName}</strong>
+            <span>
+              {ROLE_LABEL[me.role]}, signed in as <span className="mono">{me.username}</span>
+            </span>
           </div>
           <NavLink to="/account" onClick={() => setOpen(false)}>
             <IconKey size={16} /> Change password
