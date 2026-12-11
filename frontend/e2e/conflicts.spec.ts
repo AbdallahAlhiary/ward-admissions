@@ -86,6 +86,14 @@ test.describe("two people at once", () => {
     const colleague = await otherUser(browser, "doctor");
     for (const p of [page, colleague.page]) {
       await p.goto(`/admit?patient=${patient}`);
+      // The doctor's own ward can be full at some hours of the seeded demo day; take the ward with most free beds.
+      const ward = p.getByLabel("Ward");
+      await expect(ward).toContainText("beds available");
+      const options = await ward.evaluate((select: HTMLSelectElement) => [...select.options].map((o) => o.text));
+      const freest = options
+        .map((text) => ({ text, free: Number(/: (\d+) of/.exec(text)?.[1] ?? 0) }))
+        .sort((a, b) => b.free - a.free)[0]!;
+      await ward.selectOption({ label: freest.text });
       await p.getByRole("button", { name: "Continue" }).click();
       await p.getByLabel("Reason for admission").fill("Chest pain for assessment");
       await p.getByRole("button", { name: "Review" }).click();

@@ -81,7 +81,11 @@ test.describe("sessions and CSRF", () => {
       writes.push({ status: response.status(), token: headers["x-xsrf-token"]! });
       await route.fulfill({ response });
     });
-    const bed = page.getByTestId("bed-M-12");
+    // Any free bed will do. The demo data is seeded relative to the time of the reset, so which beds are free
+    // depends on the hour the suite runs.
+    const take = page.getByRole("button", { name: /^Take bed .+ out of service$/ }).first();
+    const label = (await take.getAttribute("aria-label"))!.replace(/^Take bed (.+) out of service$/, "$1");
+    const bed = page.getByTestId(`bed-${label}`);
     await bed.getByRole("button", { name: /out of service/i }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Reason").fill("Mattress replacement");
