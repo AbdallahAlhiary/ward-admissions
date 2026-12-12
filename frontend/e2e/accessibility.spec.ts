@@ -22,6 +22,10 @@ test("the sign-in page passes an automated WCAG check in light and dark", async 
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/sign-in");
     await expect(page.getByLabel("Username")).toBeVisible();
+    // Scan the page once the demo accounts and fonts have arrived: axe running while they land crashed Firefox
+    // about one run in ten.
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     expect(await axe(page), scheme).toEqual([]);
   }
 });
