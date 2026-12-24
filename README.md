@@ -8,7 +8,7 @@ and Spring Boot on PostgreSQL. The browser app is React and TypeScript.
 
 **Live demo: [ward-admissions.pages.dev](https://ward-admissions.pages.dev)**.
 Choose a role on the sign-in page; no account is needed. The server sleeps
-when nobody is using it, so the first visit can take over a minute to start.
+when nobody is using it, so the first visit can take a minute or two to start.
 
 It is a portfolio project built on fictional data. It is not a clinical system
 and has not been assessed against any healthcare regulation (see
@@ -205,7 +205,7 @@ GitHub Actions runs every suite on each push to `main`
 | --- | --- | --- |
 | Backend (JUnit, Testcontainers) | Domain rules, every use case on PostgreSQL 18 as the restricted role, schema constraints, concurrency, failures and restarts, every endpoint as every role, OpenAPI contract | 416 passed |
 | Legacy (JUnit) | The original coursework's 9 tests, unchanged | 9 passed |
-| Frontend (Vitest) | App logic and the Pages Function | 42 passed |
+| Frontend (Vitest) | App logic and the Pages Function | 43 passed |
 | Browser journeys (Playwright) | Every role's workflows, drag and keyboard moves, failures, conflicts and accessibility against the real API and database | 36 tests per browser, 108 passed |
 | Proxy journeys (Playwright) | The built app behind the Function in `wrangler pages dev` over HTTPS: cookies, CSRF, headers, caching, no open proxy | 11 tests per browser, 33 passed |
 
@@ -274,9 +274,9 @@ The live demo costs nothing and needs no payment card:
 - **Neon** (free plan) hosts PostgreSQL.
 
 Render's free services sleep after 15 minutes without traffic, so the first
-visit after a quiet spell waits while the API starts: 76 seconds when measured
-on the live site. The app says so instead of showing an error, and keeps checking until the API
-answers. Neon also pauses after 5 minutes idle and resumes on the next query.
+visit after a quiet spell waits while the API starts. On the live site that took
+76 seconds one time and a little over two minutes another. The app says so
+instead of showing an error, and keeps checking until the API answers. Neon also pauses after 5 minutes idle and resumes on the next query.
 
 Setup steps, limits and the reasons for each choice are in
 [`docs/deployment.md`](docs/deployment.md) and

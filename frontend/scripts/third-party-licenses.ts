@@ -1,16 +1,18 @@
 // Writes third-party-licenses.txt into the build: the name, version and licence text of every npm package whose code
 // ends up in the browser bundle, as their licences ask when the code is redistributed.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, sep } from "node:path";
+import { join } from "node:path";
 import type { Plugin } from "vite";
 
-function packageRoot(file: string): string | undefined {
-  const marker = `${sep}node_modules${sep}`;
+// Vite writes module ids with forward slashes on every system, Windows included.
+export function packageRoot(id: string): string | undefined {
+  const file = id.replaceAll("\\", "/");
+  const marker = "/node_modules/";
   const index = file.lastIndexOf(marker);
   if (index < 0) return undefined;
-  const rest = file.slice(index + marker.length).split(sep);
+  const rest = file.slice(index + marker.length).split("/");
   const depth = rest[0]?.startsWith("@") ? 2 : 1;
-  return file.slice(0, index + marker.length) + rest.slice(0, depth).join(sep);
+  return file.slice(0, index + marker.length) + rest.slice(0, depth).join("/");
 }
 
 export function thirdPartyLicenses(): Plugin {
@@ -26,6 +28,7 @@ export function thirdPartyLicenses(): Plugin {
           if (root && existsSync(join(root, "package.json"))) roots.add(root);
         }
       }
+      if (roots.size === 0) this.error("Found no packages in the bundle, so the licence file would be empty");
       const sections = [...roots]
         .map((root) => {
           const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {

@@ -216,7 +216,7 @@ function TodayFigures({ total, flow, outstanding }: { total: Totals; flow: FlowD
   return (
     <dl className="kpis">
       <Kpi label="Available now" value={total.available} note={`${total.outOfService} out of service`} tone={total.available === 0 ? "danger" : "ok"} />
-      <Kpi label="Overdue procedures" value={outstanding ? overdue : null} note={`of ${pending} pending`} tone={overdue ? "danger" : undefined} />
+      <Kpi label="Overdue procedures" value={outstanding ? overdue : null} note={outstanding && `of ${pending} pending`} tone={overdue ? "danger" : undefined} />
       <Kpi label="Admitted today" value={now ? now.admissions : null} spark={flow.map((d) => d.admissions)} series="a" />
       <Kpi label="Discharged today" value={now ? now.discharges : null} spark={flow.map((d) => d.discharges)} series="b" />
     </dl>

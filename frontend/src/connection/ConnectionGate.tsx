@@ -1,7 +1,7 @@
 // The first thing the app does: ask GET /api/v1/health whether the API is ready. On the free hosting plan the API
-// sleeps after a quiet period and the first request wakes it, which took 76 s when measured. So the gate says
+// sleeps after a quiet period and the first request wakes it, which took between 76 s and a little over two minutes when measured. So the gate says
 // "starting" while it waits (with the real elapsed time, no invented progress), keeps asking every few seconds,
-// and only calls it a failure after three minutes or on an answer that is not about waking up. It never pings the
+// and only calls it a failure after five minutes or on an answer that is not about waking up. It never pings the
 // server once the app is running: there is no keep-alive.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../api/generated";
@@ -15,7 +15,7 @@ export type GateState = "checking" | "starting" | "ready" | "failed";
 
 /** Seconds before "checking" becomes "starting": a warm server answers in well under a second. */
 const QUIET_MS = 2500;
-const GIVE_UP_MS = 180_000;
+const GIVE_UP_MS = 300_000;
 const POLL_MS = 4000;
 
 export function useServerReadiness(): { state: GateState; elapsed: number; detail: string; retry: () => void } {
@@ -57,7 +57,7 @@ export function useServerReadiness(): { state: GateState; elapsed: number; detai
         setState("starting");
       }
       if (Date.now() - started > GIVE_UP_MS) {
-        setDetail("The server has not come up after three minutes.");
+        setDetail("The server has not come up after five minutes.");
         setState("failed");
         return;
       }
@@ -101,7 +101,7 @@ export function ConnectionGate({ children }: { children: ReactNode }) {
             <div className="stack-sm">
               <h1>Starting the server</h1>
               <p className="muted">
-                The demo server is starting. This can take 1–2 minutes after inactivity. The page continues by
+                The demo server is starting. This can take 1–3 minutes after inactivity. The page continues by
                 itself as soon as the server answers.
               </p>
             </div>

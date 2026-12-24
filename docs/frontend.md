@@ -88,10 +88,11 @@ the refusals come through to the browser.
 ## Waking a sleeping server
 
 On the free Render plan the API sleeps after a quiet period. Its first answer
-after that took 75 seconds on the live site. The app's first call is
+after that has taken from 75 seconds to a little over two minutes on the
+live site. The app's first call is
 `GET /api/v1/health`. If no answer arrives within 2.5 seconds, it says the
 server is starting and shows the real elapsed time. It keeps asking every
-4 seconds and gives up after three minutes with a Try again button. Once the
+4 seconds and gives up after five minutes with a Try again button. Once the
 app is running, any request waiting more than 4 seconds raises a banner with
 the elapsed time. There are no progress estimates, and nothing pings the
 server to keep it awake. The 60-second refresh of a live view only runs while
@@ -156,7 +157,7 @@ exists, the page reloads once.
 
 | Suite | What it covers | Count |
 | --- | --- | --- |
-| `npm test` (Vitest) | fetch wrapper and error mapping, retry rules, idempotency keys, date and duration formatting, worklist ordering, census and bed forecast, the Pages Function | 26 app + 16 Function |
+| `npm test` (Vitest) | fetch wrapper and error mapping, retry rules, idempotency keys, date and duration formatting, worklist ordering, census and bed forecast, the Pages Function | 27 app + 16 Function |
 | `scripts/web-e2e.sh` (Playwright) | full journeys per role against the API and PostgreSQL: register, admit, transfer, order, complete, discharge, staff and ward administration, demo reset, conflicts between two users, a lost connection, a slow server, moving a patient by drag and by keyboard, the timeline, quick search, switching roles, accessibility (axe, keyboard, phone and tablet widths, both themes) | 36 per browser |
 | `scripts/proxy-e2e.sh` (Playwright) | the built app behind the Function in `wrangler pages dev` on `https://ward-admissions.test`: cookie attributes, sign-in and sign-out, an expired session, a forged CSRF token, a role refusal, a cross-site write, direct access to the API, caching headers, the site's security headers | 11 per browser |
 

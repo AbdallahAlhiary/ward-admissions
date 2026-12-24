@@ -43,7 +43,7 @@ export function ConnectionBanner() {
       <span className="spinner" aria-hidden="true" />
       <IconClock size={16} />
       <span>
-        <strong>Waiting for the server ({seconds} s).</strong> After a quiet period it can take 1–2 minutes to wake
+        <strong>Waiting for the server ({seconds} s).</strong> After a quiet period it can take 1–3 minutes to wake
         up. Nothing is lost; the request continues.
       </span>
     </div>
