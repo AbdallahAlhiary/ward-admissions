@@ -14,7 +14,7 @@ It is a portfolio project built on fictional data. It is not a clinical system
 and has not been assessed against any healthcare regulation (see
 [Limitations](#limitations)).
 
-![Bed board for a doctor, desktop](docs/screenshots/bed-board.png)
+![Hospital overview for an administrator](docs/screenshots/overview.png)
 
 ## Where it came from
 
@@ -55,6 +55,20 @@ There are three roles, and each gets its own workspace.
   operational reports and the audit trail. They never see individual patient
   records.
 
+The screens are meant to be worked with, not only read:
+
+- The **bed board** is a floor plan. Drag a patient onto a free bed, or use the
+  Move button, and confirm the transfer.
+- The same board as a **timeline** shows every stay as a bar. A doctor pulls
+  the end of a bar to change the planned discharge.
+- The **hospital overview** answers "when do we run out of beds?" for a number
+  of new patients a day that you choose.
+- **Ctrl K** finds a patient, a bed or a page from anywhere.
+
+| Bed board, floor plan (doctor) | Bed board, timeline (doctor) |
+| --- | --- |
+| ![Floor plan of two wards](docs/screenshots/bed-board.png) | ![Stays on a calendar](docs/screenshots/timeline.png) |
+
 Who may see a patient depends on where the patient is, not only on the role:
 
 - A nurse sees patients currently on their wards. Access ends when the
@@ -72,13 +86,13 @@ Who may see a patient depends on where the patient is, not only on the role:
 The rules are listed in [`docs/business-rules.md`](docs/business-rules.md)
 and the access model in [ADR 0008](docs/adr/0008-access-model.md).
 
-| Nurse worklist (tablet width) | Admission (doctor) |
+| Nurse worklist | Admission (doctor) |
 | --- | --- |
 | ![Nurse worklist](docs/screenshots/worklist.png) | ![Admission page](docs/screenshots/admission.png) |
 
-| Reports (administrator, dark theme) | Bed board (phone) |
+| Hospital overview (dark theme) | Bed board (phone) |
 | --- | --- |
-| ![Reports](docs/screenshots/reports-dark.png) | ![Bed board on a phone](docs/screenshots/bed-board-phone.png) |
+| ![Overview in the dark theme](docs/screenshots/overview-dark.png) | ![Bed board on a phone](docs/screenshots/bed-board-phone.png) |
 
 ## Architecture
 
@@ -185,17 +199,17 @@ Details, including known gaps, are in [`docs/security.md`](docs/security.md).
 ## Tests
 
 GitHub Actions runs every suite on each push to `main`
-([workflow](.github/workflows/ci.yml)). Results on 11 December 2026:
+([workflow](.github/workflows/ci.yml)). Results on 24 December 2026:
 
 | Suite | What it covers | Result |
 | --- | --- | --- |
 | Backend (JUnit, Testcontainers) | Domain rules, every use case on PostgreSQL 18 as the restricted role, schema constraints, concurrency, failures and restarts, every endpoint as every role, OpenAPI contract | 416 passed |
 | Legacy (JUnit) | The original coursework's 9 tests, unchanged | 9 passed |
-| Frontend (Vitest) | App logic and the Pages Function | 36 passed |
-| Browser journeys (Playwright) | Every role's workflows, failures, conflicts and accessibility against the real API and database | 28 tests per browser, 84 passed |
+| Frontend (Vitest) | App logic and the Pages Function | 42 passed |
+| Browser journeys (Playwright) | Every role's workflows, drag and keyboard moves, failures, conflicts and accessibility against the real API and database | 36 tests per browser, 108 passed |
 | Proxy journeys (Playwright) | The built app behind the Function in `wrangler pages dev` over HTTPS: cookies, CSRF, headers, caching, no open proxy | 11 tests per browser, 33 passed |
 
-The journeys were also run against the live site in all three browsers, apart
+The journeys of the first release were also run against the live site in all three browsers, apart
 from the ones that need direct database access or create staff accounts.
 
 Playwright's WebKit is close to Safari's engine but is not Safari, so real
