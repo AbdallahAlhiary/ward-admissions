@@ -9,7 +9,7 @@ import { ConnectionGate } from "./connection/ConnectionGate";
 import { SignInPage } from "./features/auth/SignInPage";
 import { loadScreen } from "./lib/release";
 import { AppShell } from "./layout/AppShell";
-import { ButtonLink, EmptyState } from "./ui/components";
+import { Button, ButtonLink, EmptyState } from "./ui/components";
 import { IconShield } from "./ui/icons";
 import { ErrorState } from "./ui/QueryState";
 import { ToastProvider } from "./ui/Toasts";
@@ -122,12 +122,24 @@ function NotFound() {
   );
 }
 
+/** The last resort, when a screen could not be loaded or drawn. */
+function Broken() {
+  return (
+    <main className="gate">
+      <EmptyState title="This page could not be shown" action={<Button onClick={() => window.location.reload()}>Reload</Button>}>
+        Nothing you had saved is lost. If reloading does not help, the site may be in the middle of an update.
+      </EmptyState>
+    </main>
+  );
+}
+
 const CLINICAL: Role[] = ["DOCTOR", "NURSE"];
 const only = (roles: Role[], page: ReactNode) => <OnlyFor roles={roles}>{page}</OnlyFor>;
 
 export const routes: RouteObject[] = [
   {
     element: <Root />,
+    errorElement: <Broken />,
     children: [
       { path: "/sign-in", element: <SignInPage /> },
       {
