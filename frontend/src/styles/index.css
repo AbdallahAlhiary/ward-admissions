@@ -3,3 +3,6 @@
 @import "./base.css";
 @import "./components.css";
 @import "./features.css";
+@import "./board.css";
+@import "./charts.css";
+@import "./moments.css";

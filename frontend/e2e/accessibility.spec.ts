@@ -8,7 +8,7 @@ test.use({ trace: "off" });
 
 const PAGES: Record<Role, string[]> = {
   admin: ["/", "/beds", "/reports", "/admin/wards", "/admin/staff", "/admin/procedures", "/admin/audit", "/account"],
-  doctor: ["/", "/beds", "/worklist", "/patients", "/patients/new", "/admit", "/reports"],
+  doctor: ["/", "/beds", "/beds?view=timeline", "/worklist", "/patients", "/patients/new", "/admit", "/reports"],
   nurse: ["/", "/beds", "/worklist", "/patients"],
 };
 
@@ -19,7 +19,8 @@ async function axe(page: import("@playwright/test").Page) {
 
 test("the sign-in page passes an automated WCAG check in light and dark", async ({ page }) => {
   for (const scheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme: scheme });
+    // The sample ward holds still, for the same reason as below.
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
     await page.goto("/sign-in");
     await expect(page.getByLabel("Username")).toBeVisible();
     // Scan the page once the demo accounts and fonts have arrived: axe running while they land crashed Firefox
@@ -32,6 +33,7 @@ test("the sign-in page passes an automated WCAG check in light and dark", async 
 
 for (const role of ["admin", "doctor", "nurse"] as const) {
   test(`every ${role} page passes an automated WCAG check in light and dark`, async ({ page }) => {
+    test.slow(); // up to nine pages, twice
     await signIn(page, role);
     const admission =
       role === "admin" ? null : sql("select admission_id from bed_stay s join ward w on w.id = s.ward_id where w.code = 'MED' and s.ended_at is null limit 1");

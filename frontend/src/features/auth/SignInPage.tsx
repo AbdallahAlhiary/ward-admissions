@@ -1,26 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { describeError } from "../../api/errors";
-import { ApiError, request } from "../../api/http";
-import { keys } from "../../api/queries";
+import { ApiError } from "../../api/http";
+import { DEMO_PASSWORD, useDemo } from "../../auth/demo";
 import { ROLE_LABEL } from "../../auth/permissions";
 import { useSession, type Role } from "../../auth/session";
 import { Alert, Button, Field, Input } from "../../ui/components";
+import { WardScene } from "../../showcase/WardScene";
 import { Wordmark } from "../../ui/Brand";
-import { IconChevronRight } from "../../ui/icons";
+import { IconArrowRight, IconBuilding, IconClipboard, IconUser } from "../../ui/icons";
 
-interface DemoInfo {
-  demo: boolean;
-  accounts: { username: string; role: Role; description: string }[];
-  lastReset: string | null;
-}
-
-/**
- * The shared demo password is public by design (it is printed in the README), so a demo build can carry it to
- * offer one-click sign-in. A normal build leaves VITE_DEMO_PASSWORD unset and shows only the form.
- */
-const DEMO_PASSWORD: string | undefined = import.meta.env.VITE_DEMO_PASSWORD || undefined;
+const ROLE_ICON: Record<Role, ReactNode> = { ADMIN: <IconBuilding />, DOCTOR: <IconUser />, NURSE: <IconClipboard /> };
 
 const REASONS: Record<string, string> = {
   expired: "Your session has ended. Sign in again to continue.",
@@ -36,19 +26,7 @@ export function SignInPage() {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const demo = useQuery({
-    queryKey: keys.demo,
-    queryFn: async ({ signal }) => {
-      try {
-        return await request<DemoInfo>({ method: "GET", path: "/api/v1/demo" }, { signal });
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 404) return null; // not a demo deployment
-        throw e;
-      }
-    },
-    staleTime: 60_000,
-    retry: false,
-  });
+  const demo = useDemo();
 
   const next = safeNext(params.get("next"));
   if (me) return <Navigate to={me.mustChangePassword ? "/account?required=1" : next} replace />;
@@ -83,12 +61,10 @@ export function SignInPage() {
       <aside className="signin-intro" aria-label="About Ward Admissions">
         <Wordmark />
         <div className="signin-pitch">
-          <h2>Admissions, beds and ward procedures for a small hospital.</h2>
-          <p className="lede">
-            Administrators see capacity and figures, doctors see their own patients, and nurses see their ward&rsquo;s
-            work, most urgent first. Nobody sees more than their role allows.
-          </p>
+          <h2>Every bed, every patient, every task due.</h2>
+          <p className="lede">Admissions, transfers, procedures and discharges for a small hospital.</p>
         </div>
+        <WardScene />
         <p className="fine">
           A portfolio project. Every patient, staff member and record is invented, and the system has not been assessed
           for clinical use.
@@ -99,7 +75,7 @@ export function SignInPage() {
         <div>
           <div className="stack-sm">
             <h1 id="signin-title">Sign in</h1>
-            <p className="muted">Use your staff account.</p>
+            <p className="muted">{DEMO_PASSWORD ? "Pick a role to look around, or use a staff account." : "Use your staff account."}</p>
           </div>
 
           {reason && REASONS[reason] && <Alert tone="info">{REASONS[reason]}</Alert>}
@@ -109,6 +85,56 @@ export function SignInPage() {
                 ? "Check both and try again. Repeated failures lock sign-in for a while."
                 : view.detail}
             </Alert>
+          )}
+
+          {(DEMO_PASSWORD ? demo.data !== null && !demo.isError : demo.data?.demo) && (
+            <div className="demo-section" role="group" aria-labelledby="demo-title">
+              <div className="stack-sm">
+                <h2 id="demo-title">Open the demo as</h2>
+                {!DEMO_PASSWORD && <p className="subtle">Shared demo accounts. The password is in the project README.</p>}
+              </div>
+              <div className="demo-accounts">
+                {/* A demo build knows the accounts are coming, so their places are kept and the page does not jump. */}
+                {!demo.data && [0, 1, 2].map((i) => <div key={i} className="demo-account skeleton" aria-hidden="true" />)}
+                {demo.data?.accounts.map((account) => {
+                  const body = (
+                    <>
+                      <span className="role-initial" aria-hidden="true">
+                        {ROLE_ICON[account.role]}
+                      </span>
+                      <span className="who">
+                        <strong>
+                          {ROLE_LABEL[account.role]}
+                          {!DEMO_PASSWORD && (
+                            <>
+                              : <span className="mono">{account.username}</span>
+                            </>
+                          )}
+                        </strong>
+                        <span>{account.description}</span>
+                      </span>
+                    </>
+                  );
+                  return DEMO_PASSWORD ? (
+                    <button
+                      key={account.username}
+                      type="button"
+                      className="demo-account"
+                      data-role={account.role}
+                      disabled={busy !== null}
+                      onClick={() => void submit(account.username, DEMO_PASSWORD ?? "", account.username)}
+                    >
+                      {body}
+                      <span className="go">{busy === account.username ? <span className="spinner" /> : <IconArrowRight />}</span>
+                    </button>
+                  ) : (
+                    <div key={account.username} className="demo-account" data-role={account.role}>
+                      {body}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           )}
 
           <form className="form" onSubmit={onSubmit} noValidate>
@@ -141,55 +167,6 @@ export function SignInPage() {
               Sign in
             </Button>
           </form>
-
-          {demo.data?.demo && (
-            <section className="demo-section" aria-labelledby="demo-title">
-              <div className="stack-sm">
-                <h2 id="demo-title">Try the demo</h2>
-                <p className="subtle">
-                  {DEMO_PASSWORD
-                    ? "Sign in with one of the shared accounts. The data returns to its starting state every few hours."
-                    : "Shared demo accounts. The password is in the project README."}
-                </p>
-              </div>
-              <div className="demo-accounts">
-                {demo.data.accounts.map((account) =>
-                  DEMO_PASSWORD ? (
-                    <button
-                      key={account.username}
-                      type="button"
-                      className="demo-account"
-                      disabled={busy !== null}
-                      onClick={() => void submit(account.username, DEMO_PASSWORD, account.username)}
-                    >
-                      <span className="role-initial" aria-hidden="true">
-                        {ROLE_LABEL[account.role].charAt(0)}
-                      </span>
-                      <span className="who">
-                        <strong>{ROLE_LABEL[account.role]}</strong>
-                        <span>{account.description}</span>
-                      </span>
-                      <span className="go">
-                        {busy === account.username ? <span className="spinner" /> : <IconChevronRight />}
-                      </span>
-                    </button>
-                  ) : (
-                    <div key={account.username} className="demo-account">
-                      <span className="role-initial" aria-hidden="true">
-                        {ROLE_LABEL[account.role].charAt(0)}
-                      </span>
-                      <span className="who">
-                        <strong>
-                          {ROLE_LABEL[account.role]}: <span className="mono">{account.username}</span>
-                        </strong>
-                        <span>{account.description}</span>
-                      </span>
-                    </div>
-                  ),
-                )}
-              </div>
-            </section>
-          )}
         </div>
       </main>
     </div>

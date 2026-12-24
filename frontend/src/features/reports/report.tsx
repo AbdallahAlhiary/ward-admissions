@@ -6,7 +6,7 @@ import type { ColumnView, ReportResponse } from "../../api/generated";
 import { api } from "../../api/generated";
 import { download } from "../../api/http";
 import { keys } from "../../api/queries";
-import { formatDate, formatDateShort, formatDateTime } from "../../lib/format";
+import { formatDate, formatDateTime } from "../../lib/format";
 
 export type ReportName = "occupancy" | "admissions" | "length-of-stay" | "procedures" | "outstanding-procedures" | "utilization";
 
@@ -85,73 +85,6 @@ export function ReportTable({ report }: { report: ReportResponse }) {
       </table>
     </div>
   );
-}
-
-/** Admissions and discharges per day as paired columns. Axis labels every few days; values in the tooltip text. */
-export function DailyChart({ report }: { report: ReportResponse }) {
-  const rows = report.rows as { day: string; admissions: number; discharges: number }[];
-  if (rows.length === 0) return null;
-  const max = Math.max(1, ...rows.flatMap((r) => [r.admissions, r.discharges]));
-  const width = 720;
-  const height = 200;
-  const left = 28;
-  const bottom = 22;
-  const plotH = height - bottom - 8;
-  const slot = (width - left) / rows.length;
-  const barW = Math.max(2, Math.min(14, slot / 2 - 3));
-  const step = Math.ceil(rows.length / 10);
-  const ticks = niceTicks(max);
-  const totalA = rows.reduce((s, r) => s + r.admissions, 0);
-  const totalD = rows.reduce((s, r) => s + r.discharges, 0);
-  return (
-    <figure style={{ margin: 0 }}>
-      <svg className="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Admissions and discharges per day: ${totalA} admissions and ${totalD} discharges in total. The table below has every value.`}>
-        {ticks.map((t) => {
-          const y = 8 + plotH - (t / max) * plotH;
-          return (
-            <g key={t}>
-              <line className="grid-line" x1={left} x2={width} y1={y} y2={y} />
-              <text x={left - 6} y={y + 4} textAnchor="end">
-                {t}
-              </text>
-            </g>
-          );
-        })}
-        {rows.map((r, i) => {
-          const x = left + i * slot + slot / 2;
-          const hA = (r.admissions / max) * plotH;
-          const hD = (r.discharges / max) * plotH;
-          return (
-            <g key={r.day}>
-              <title>{`${formatDateShort(r.day)}: ${r.admissions} admitted, ${r.discharges} discharged`}</title>
-              <rect className="series-a" x={x - barW - 1} y={8 + plotH - hA} width={barW} height={hA} rx={1.5} />
-              <rect className="series-b" x={x + 1} y={8 + plotH - hD} width={barW} height={hD} rx={1.5} />
-              {i % step === 0 && (
-                <text x={x} y={height - 6} textAnchor="middle">
-                  {formatDateShort(r.day)}
-                </text>
-              )}
-            </g>
-          );
-        })}
-      </svg>
-      <figcaption className="legend" style={{ marginTop: "var(--space-2)" }}>
-        <span className="row" style={{ gap: 6 }}>
-          <i data-series="a" /> Admissions ({totalA})
-        </span>
-        <span className="row" style={{ gap: 6 }}>
-          <i data-series="b" /> Discharges ({totalD})
-        </span>
-      </figcaption>
-    </figure>
-  );
-}
-
-function niceTicks(max: number): number[] {
-  const step = max <= 5 ? 1 : max <= 10 ? 2 : Math.ceil(max / 5);
-  const out: number[] = [];
-  for (let t = 0; t <= max; t += step) out.push(t);
-  return out;
 }
 
 /** One bar per row for a percentage column (occupancy, utilisation, completion). */

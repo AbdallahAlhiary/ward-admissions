@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../api/generated";
 import { ApiError } from "../api/http";
+import { WardScene } from "../showcase/WardScene";
 import { Wordmark } from "../ui/Brand";
 import { Button } from "../ui/components";
 import { IconAlert, IconRefresh } from "../ui/icons";
@@ -75,11 +76,18 @@ export function useServerReadiness(): { state: GateState; elapsed: number; detai
   return { state, elapsed: Math.max(0, Math.round((now - started) / 1000)), detail, retry };
 }
 
+/** What is starting up, for somebody with a minute to spare. */
+const FACTS = [
+  { title: "One bed, one patient", text: "When 24 people ask for the last bed at once, PostgreSQL gives it to exactly one." },
+  { title: "Three roles, three views", text: "Each sees only what the job needs, and the server checks every request." },
+  { title: "Nothing happens twice", text: "A double click or a retry after a dropped connection is applied once." },
+];
+
 export function ConnectionGate({ children }: { children: ReactNode }) {
   const { state, elapsed, detail, retry } = useServerReadiness();
   if (state === "ready") return <>{children}</>;
   return (
-    <main className="gate">
+    <main className="gate" data-state={state}>
       <div className="gate-card" role="status" aria-live="polite">
         <Wordmark />
         {state === "checking" && (
@@ -98,11 +106,7 @@ export function ConnectionGate({ children }: { children: ReactNode }) {
               </p>
             </div>
             <div className="gate-progress">
-              <span className="bed-strip" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </span>
+              <span className="spinner" aria-hidden="true" />
               <span>Waiting for {elapsed} s</span>
             </div>
           </>
@@ -122,6 +126,19 @@ export function ConnectionGate({ children }: { children: ReactNode }) {
           </>
         )}
       </div>
+      {state === "starting" && (
+        <section className="gate-aside" aria-label="While you wait">
+          <WardScene />
+          <ul className="gate-facts">
+            {FACTS.map((f) => (
+              <li key={f.title}>
+                <strong>{f.title}</strong>
+                <span>{f.text}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
   );
 }

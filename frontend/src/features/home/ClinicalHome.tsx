@@ -10,9 +10,12 @@ import { HOSPITAL_TIME_ZONE, daysBetween, formatDate, hospitalToday } from "../.
 import { Badge, ButtonLink, EmptyState, Figure, PageHeader, Panel, Segmented } from "../../ui/components";
 import { IconBed, IconUserPlus } from "../../ui/icons";
 import { QueryState } from "../../ui/QueryState";
+import { stayProgress } from "../../lib/planning";
 import { CompleteDialog } from "../worklist/CompleteDialog";
+import { ShiftTimeline } from "../worklist/ShiftTimeline";
 import { WorklistPanel } from "../worklist/WorklistPage";
 import { CapacityBar, dischargeOutlook } from "../shared";
+import { DischargeWeek } from "./DischargeWeek";
 
 export function DoctorHome() {
   const me = useMe();
@@ -52,6 +55,9 @@ export function DoctorHome() {
                 />
                 <Figure label="On your wards" value={all.length} note="All active admissions" />
               </dl>
+              <Panel title="Going home this week" description="Everybody on your wards, by planned discharge" flush>
+                <DischargeWeek items={all} today={today} meId={me.id} />
+              </Panel>
               <div className="grid grid-main-side">
                 <Panel
                   title="Patients"
@@ -121,6 +127,9 @@ function AdmissionsTable({ items, meId, today, empty }: { items: AdmissionListIt
                 </td>
                 <td data-label="Planned discharge" className="tabular">
                   {formatDate(a.expectedDischargeDate)}
+                  <span className="stay-meter" aria-hidden="true">
+                    <i data-tone={outlook?.tone} style={{ width: `${Math.round(stayProgress(a.admittedAt, a.expectedDischargeDate, new Date()) * 100)}%` }} />
+                  </span>
                   {outlook?.soon && (
                     <div>
                       <Badge tone={outlook.tone}>{outlook.tone === "danger" ? "Passed" : daysBetween(today, a.expectedDischargeDate) === 0 ? "Today" : "Tomorrow"}</Badge>
@@ -175,6 +184,7 @@ export function NurseHome() {
                 ))}
                 <Figure label="Planned to go home today" value={admissions.isSuccess ? leaving.length : "…"} />
               </dl>
+              {items.length > 0 && <ShiftTimeline items={items} onComplete={setCompleting} />}
               <div className="grid grid-main-side">
                 <WorklistPanel items={items} onComplete={setCompleting} limit={8} title="Due now and next" />
                 <div className="stack" style={{ gap: "var(--space-6)" }}>
@@ -188,49 +198,19 @@ export function NurseHome() {
                       ))}
                     </Panel>
                   )}
-                  <Panel title="Going home soon" description="Planned discharge today or tomorrow" flush>
-                    {admissions.isSuccess && (
-                      <SoonList items={admissions.data.filter((a) => daysBetween(today, a.expectedDischargeDate) <= 1)} today={today} />
-                    )}
-                  </Panel>
                 </div>
               </div>
+              {admissions.isSuccess && me.wards.length > 0 && (
+                <Panel title="Going home this week" description="By planned discharge" flush>
+                  <DischargeWeek items={admissions.data} today={today} />
+                </Panel>
+              )}
             </>
           );
         }}
       </QueryState>
       {completing && <CompleteDialog item={completing} open onClose={() => setCompleting(null)} />}
     </div>
-  );
-}
-
-function SoonList({ items, today }: { items: AdmissionListItem[]; today: string }) {
-  if (items.length === 0) {
-    return (
-      <p className="muted" style={{ padding: "var(--space-4) var(--space-5)" }}>
-        No planned discharges today or tomorrow.
-      </p>
-    );
-  }
-  return (
-    <ul className="leaving-list">
-      {items
-        .sort((a, b) => a.expectedDischargeDate.localeCompare(b.expectedDischargeDate))
-        .map((a) => {
-          const outlook = dischargeOutlook(a.expectedDischargeDate, today);
-          const days = daysBetween(today, a.expectedDischargeDate);
-          return (
-            <li key={a.id}>
-              <span className="bed-no">{a.bed}</span>
-              <span>
-                <Link to={`/admissions/${a.id}`}>{a.patientName}</Link>
-                <span className="who">{a.attendingDoctor}</span>
-              </span>
-              {outlook && <Badge tone={outlook.tone}>{days < 0 ? "Passed" : days === 0 ? "Today" : "Tomorrow"}</Badge>}
-            </li>
-          );
-        })}
-    </ul>
   );
 }
 

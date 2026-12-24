@@ -72,11 +72,12 @@ test.describe("two people at once", () => {
     const dialog = page.getByRole("dialog");
     const ward = dialog.getByLabel("Ward");
     await ward.selectOption((await ward.locator("option", { hasText: "General Surgery" }).getAttribute("value"))!);
+    await dialog.getByLabel("Reason").fill("Closer observation");
     await dialog.getByRole("button", { name: "Transfer" }).click();
     await expect(dialog.getByRole("alert")).toContainText(/changed|someone else|reload/i);
     await dialog.getByRole("button", { name: /Reload/ }).click();
     const shown = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(later);
-    await expect(page.getByText(shown)).toBeVisible();
+    await expect(page.getByText(shown, { exact: true })).toBeVisible();
     await expect(page.getByText(/MED · bed/).first()).toBeVisible();
   });
 

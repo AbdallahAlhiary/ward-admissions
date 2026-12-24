@@ -8,9 +8,11 @@ import { useMe } from "../../auth/session";
 import { formatWhen, relativeTime } from "../../lib/format";
 import { Button, EmptyState, PageHeader, Panel, Segmented } from "../../ui/components";
 import { IconCheck, IconRefresh } from "../../ui/icons";
+import { CountUp } from "../../ui/motion";
 import { QueryState } from "../../ui/QueryState";
 import { PriorityBadge } from "../shared";
 import { CompleteDialog } from "./CompleteDialog";
+import { ShiftTimeline } from "./ShiftTimeline";
 
 type Group = { key: string; title: string; items: WorklistResponse[] };
 
@@ -61,6 +63,7 @@ export function WorklistPage() {
           return (
             <>
               <ShiftSummary items={visible} />
+              {visible.length > 0 && <ShiftTimeline items={visible} onComplete={setCompleting} />}
               <WorklistPanel items={visible} onComplete={setCompleting} />
             </>
           );
@@ -80,19 +83,19 @@ function ShiftSummary({ items }: { items: WorklistResponse[] }) {
   return (
     <ul className="shift-summary" aria-label="Summary">
       <li data-tone={overdue ? "danger" : undefined} data-zero={overdue === 0 || undefined}>
-        <b>{overdue}</b>
+        <b><CountUp value={overdue} /></b>
         <span>Overdue</span>
       </li>
       <li data-zero={count("soon") === 0 || undefined}>
-        <b>{count("soon")}</b>
+        <b><CountUp value={count("soon")} /></b>
         <span>Due in the next 2 hours</span>
       </li>
       <li data-zero={count("later") === 0 || undefined}>
-        <b>{count("later")}</b>
+        <b><CountUp value={count("later")} /></b>
         <span>Later</span>
       </li>
       <li data-tone={stat ? "danger" : undefined} data-zero={stat === 0 || undefined}>
-        <b>{stat}</b>
+        <b><CountUp value={stat} /></b>
         <span>STAT orders</span>
       </li>
     </ul>

@@ -1,11 +1,15 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { describeError } from "../../api/errors";
+import { useWards } from "../../api/queries";
+import { FlowChart } from "../../charts/FlowChart";
 import { addDays, formatDate, formatDateTime, hospitalToday } from "../../lib/format";
+import type { FlowDay } from "../../lib/planning";
 import { Alert, Button, Field, Input, PageHeader, Panel } from "../../ui/components";
 import { IconDownload } from "../../ui/icons";
 import { QueryState } from "../../ui/QueryState";
-import { DailyChart, exportReport, PercentBars, REPORTS, ReportTable, useReport, type ReportName } from "./report";
+import { LengthOfStay, ProcedureOutcomes, WorkloadGrid } from "./charts";
+import { exportReport, PercentBars, REPORTS, ReportTable, useReport, type ReportName } from "./report";
 
 export function ReportsPage() {
   const [params, setParams] = useSearchParams();
@@ -19,6 +23,7 @@ export function ReportsPage() {
   const [exporting, setExporting] = useState<string | null>(null);
   const [exportError, setExportError] = useState<unknown>(null);
 
+  const wards = useWards();
   const report = useReport(name, meta.period ? applied.from : undefined, meta.period ? applied.to : undefined);
 
   const apply = () => {
@@ -134,7 +139,22 @@ export function ReportsPage() {
             <>
               {name === "admissions" && (
                 <div className="panel-body">
-                  <DailyChart report={data} />
+                  <FlowChart days={data.rows as unknown as FlowDay[]} />
+                </div>
+              )}
+              {name === "length-of-stay" && (
+                <div className="panel-body">
+                  <LengthOfStay report={data} />
+                </div>
+              )}
+              {name === "procedures" && (
+                <div className="panel-body">
+                  <ProcedureOutcomes report={data} />
+                </div>
+              )}
+              {name === "outstanding-procedures" && wards.data && (
+                <div className="panel-body">
+                  <WorkloadGrid report={data} wards={wards.data} />
                 </div>
               )}
               {name === "occupancy" && (

@@ -2,7 +2,7 @@
 // if someone else changed the admission in the meantime the server answers STALE_VERSION and the dialog offers to
 // reload instead of overwriting their change.
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { api, type AdmissionDetailsResponse, type ProcedureView } from "../../api/generated";
 import { fieldErrors, isProblem } from "../../api/errors";
@@ -23,13 +23,27 @@ interface Props {
   onReload: () => void;
 }
 
-export function TransferDialog({ details, open, onClose, onReload }: Props) {
+/** The usual reasons for a move, one press each; anything else is typed. */
+const TRANSFER_REASONS = ["Closer observation", "Isolation", "Step-down from closer care", "Specialty review", "Bed needed"];
+
+export function TransferDialog({
+  details,
+  open,
+  onClose,
+  onReload,
+  target,
+}: Props & {
+  /** The bed already chosen, when the transfer starts from the bed board. */
+  target?: { wardId: string; bedId: string } | undefined;
+}) {
   const toast = useToast();
   const a = details.admission;
   const wards = useWards();
-  const [wardId, setWardId] = useState(a.currentWardId ?? "");
-  const [bedId, setBedId] = useState("");
+  const [wardId, setWardId] = useState(target?.wardId ?? a.currentWardId ?? "");
+  const [bedId, setBedId] = useState(target?.bedId ?? "");
   const [reason, setReason] = useState("");
+  const [missing, setMissing] = useState(false);
+  const reasonField = useRef<HTMLTextAreaElement>(null);
   const beds = useQuery({
     queryKey: keys.beds(wardId),
     queryFn: ({ signal }) => api.bedBoard(wardId, { signal }),
@@ -47,13 +61,14 @@ export function TransferDialog({ details, open, onClose, onReload }: Props) {
       onClose();
     },
   });
-  const submit = () =>
-    action.submit({
-      wardId,
-      ...(bedId ? { bedId } : {}),
-      ...(reason.trim() ? { reason: reason.trim() } : {}),
-      expectedVersion: a.version,
-    });
+  const submit = () => {
+    if (!reason.trim()) {
+      setMissing(true);
+      reasonField.current?.focus();
+      return;
+    }
+    action.submit({ wardId, ...(bedId ? { bedId } : {}), reason: reason.trim(), expectedVersion: a.version });
+  };
   const noTarget = sameWard && !bedId;
 
   return (
@@ -132,18 +147,27 @@ export function TransferDialog({ details, open, onClose, onReload }: Props) {
         )}
         {noTarget && free.length > 0 && <p className="subtle">Choose a different bed on the same ward.</p>}
       </fieldset>
-      <Field label="Reason" optional>
-        {(p) => <Textarea {...p} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />}
-      </Field>
+      <div className="stack-sm">
+        <Field label="Reason" error={missing && !reason.trim() ? "Say why the patient is moving." : fieldErrors(action.error).reason}>
+          {(p) => <Textarea {...p} ref={reasonField} rows={2} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />}
+        </Field>
+        <div className="quick-picks" role="group" aria-label="Suggestions">
+          {TRANSFER_REASONS.map((r) => (
+            <button key={r} type="button" aria-pressed={reason === r} onClick={() => setReason(r)}>
+              {r}
+            </button>
+          ))}
+        </div>
+      </div>
     </Dialog>
   );
 }
 
-export function ExpectedDischargeDialog({ details, open, onClose, onReload }: Props) {
+export function ExpectedDischargeDialog({ details, open, onClose, onReload, proposed }: Props & { /** The date to start from. */ proposed?: string | undefined }) {
   const toast = useToast();
   const a = details.admission;
   const today = hospitalToday();
-  const [date, setDate] = useState(a.expectedDischargeDate);
+  const [date, setDate] = useState(proposed ?? a.expectedDischargeDate);
   const [invalid, setInvalid] = useState<string | null>(null);
   const action = useAction({
     run: (body: { date: string; expectedVersion: number }) => api.expectedDischarge(a.id, body),

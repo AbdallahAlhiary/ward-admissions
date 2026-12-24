@@ -215,3 +215,24 @@ export const IconWifiOff = (p: IconProps) => (
     <path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7M19 13a10 10 0 0 0-2.2-1.6M2 9.5A15 15 0 0 1 6.3 7M12 20h.01M22 9.5A15 15 0 0 0 11 5.2" />
   </Icon>
 );
+export const IconCompass = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="m15.5 8.5-2 5-5 2 2-5z" />
+  </Icon>
+);
+export const IconPlan = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3.5 4h17v16h-17zM12 4v6M12 14v6M3.5 12H9M15 12h5.5" />
+  </Icon>
+);
+export const IconTimeline = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 6h9M8 12h11M5 18h7M16 3v18" />
+  </Icon>
+);
+export const IconCorner = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M19 5v6a3 3 0 0 1-3 3H5M9 10l-4 4 4 4" />
+  </Icon>
+);

@@ -4,7 +4,7 @@ import type { AdmissionDetailsResponse, ProcedureView } from "../../api/generate
 import { useAdmission } from "../../api/queries";
 import { can } from "../../auth/permissions";
 import { useMe } from "../../auth/session";
-import { ageOn, formatDate, formatDateTime, formatWhen } from "../../lib/format";
+import { ageOn, daysBetween, formatDate, formatDateTime, formatWhen, hospitalDateOf } from "../../lib/format";
 import { Badge, Button, EmptyState, PageHeader, Panel } from "../../ui/components";
 import { IconCalendar, IconCheck, IconFlask, IconLogout, IconPlus, IconTransfer, IconUser } from "../../ui/icons";
 import { QueryState } from "../../ui/QueryState";
@@ -18,6 +18,7 @@ import {
   OrderProcedureDialog,
   TransferDialog,
 } from "./dialogs";
+import { Journey } from "./Journey";
 
 type Open =
   | { kind: "transfer" | "date" | "handover" | "order" | "discharge" }
@@ -115,6 +116,13 @@ function AdmissionView({ details, reload }: { details: AdmissionDetailsResponse;
           </div>
         </dl>
       </section>
+
+      <Panel
+        title="The stay so far"
+        description={`Day ${daysBetween(hospitalDateOf(a.admittedAt), hospitalDateOf(a.dischargedAt ?? new Date())) + 1}${active ? `, planned to go home ${formatDate(a.expectedDischargeDate)}` : ""}`}
+      >
+        <Journey details={details} />
+      </Panel>
 
       {!active && (
         <Panel title="Discharge">

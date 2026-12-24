@@ -1,75 +1,20 @@
-// The frame around every signed-in page: a dark masthead that holds the navigation, the hospital clock and the
-// account menu, so the page below gets the full width (the bed board needs it). On narrow screens the navigation
-// folds into a menu sheet under the masthead.
-import { useEffect, useRef, useState } from "react";
+// The frame around every signed-in page: a dark rail with the navigation, and a bar with quick search, the hospital
+// clock and the account menu. On narrow screens the rail folds into a menu sheet under the bar.
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
 import { useWorklist } from "../api/queries";
 import { ROLE_LABEL } from "../auth/permissions";
-import { useMe, useSession, type Me } from "../auth/session";
+import { useDemo } from "../auth/demo";
+import { useMe, useSession } from "../auth/session";
+import { CommandPalette } from "../command/CommandPalette";
 import { ConnectionBanner } from "../connection/ConnectionBanner";
+import { DemoGuide } from "../demo/DemoGuide";
 import { HOSPITAL_TIME_ZONE, initials } from "../lib/format";
 import { Wordmark } from "../ui/Brand";
 import { IconButton } from "../ui/components";
-import { IconKey, IconLogout, IconMenu, IconMoon, IconSun, IconX } from "../ui/icons";
+import { IconCompass, IconKey, IconLogout, IconMenu, IconMoon, IconSearch, IconSun, IconX } from "../ui/icons";
+import { navFor } from "./nav";
 import { useTheme } from "./theme";
-
-interface NavItem {
-  to: string;
-  label: string;
-  end?: boolean;
-  count?: number;
-}
-
-function navFor(me: Me, overdue: number): { title: string; items: NavItem[] }[] {
-  if (me.role === "ADMIN") {
-    return [
-      {
-        title: "Operations",
-        items: [
-          { to: "/", label: "Overview", end: true },
-          { to: "/beds", label: "Bed board" },
-          { to: "/reports", label: "Reports" },
-        ],
-      },
-      {
-        title: "Administration",
-        items: [
-          { to: "/admin/wards", label: "Wards and beds" },
-          { to: "/admin/staff", label: "Staff" },
-          { to: "/admin/procedures", label: "Procedures" },
-          { to: "/admin/audit", label: "Audit trail" },
-        ],
-      },
-    ];
-  }
-  const worklist: NavItem = { to: "/worklist", label: "Worklist", ...(overdue > 0 ? { count: overdue } : {}) };
-  if (me.role === "DOCTOR") {
-    return [
-      {
-        title: "Clinical",
-        items: [
-          { to: "/", label: "My patients", end: true },
-          { to: "/beds", label: "Bed board" },
-          worklist,
-          { to: "/patients", label: "Patients" },
-          { to: "/admit", label: "Admit" },
-        ],
-      },
-      { title: "Management", items: [{ to: "/reports", label: "Reports" }] },
-    ];
-  }
-  return [
-    {
-      title: "Ward",
-      items: [
-        { to: "/", label: "Ward", end: true },
-        worklist,
-        { to: "/beds", label: "Bed board" },
-        { to: "/patients", label: "Patients" },
-      ],
-    },
-  ];
-}
 
 export function AppShell() {
   const me = useMe();
@@ -77,7 +22,23 @@ export function AppShell() {
   const [navOpen, setNavOpen] = useState(false);
   const worklist = useWorklist({ enabled: me.role !== "ADMIN" });
   const overdue = worklist.data?.filter((w) => w.overdue).length ?? 0;
+  const nav = useMemo(() => navFor(me, overdue), [me, overdue]);
+  const demo = useDemo();
+  const [palette, setPalette] = useState(false);
+  const [guide, setGuide] = useState(false);
+  const closePalette = useCallback(() => setPalette(false), []);
   const mainRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "k" || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      if (document.querySelector("dialog[open]:not(.palette)")) return; // finish what is open first
+      e.preventDefault();
+      setPalette((o) => !o);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   // Close the menu sheet on navigation and move focus to the new page's content.
   const first = useRef(true);
@@ -106,43 +67,68 @@ export function AppShell() {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <div className="demo-line">Demonstration system. All patients, staff and records are fictional.</div>
-      <header className="masthead">
-        <div className="masthead-inner">
+      <aside className="rail" data-open={navOpen}>
+        <NavLink to="/" className="brand">
+          <Wordmark />
+        </NavLink>
+        <nav id="main-nav" className="nav" aria-label="Main">
+          {nav.map((group) => (
+            <div className="nav-group" key={group.title}>
+              <h2>{group.title}</h2>
+              <ul>
+                {group.items.map((item) => (
+                  <li key={item.to}>
+                    <NavLink to={item.to} end={item.end ?? false} className="nav-link">
+                      {item.icon}
+                      <span>{item.label}</span>
+                      {item.count !== undefined && (
+                        <span className="count" role="img" aria-label={`${item.count} overdue`}>
+                          {item.count}
+                        </span>
+                      )}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+        <div className="rail-foot">
+          {demo.data?.demo && (
+            <button
+              type="button"
+              className="guide-button"
+              onClick={() => {
+                setNavOpen(false);
+                setGuide(true);
+              }}
+            >
+              <IconCompass />
+              <span>Things to try</span>
+            </button>
+          )}
+          <p>Demonstration system. All patients, staff and records are fictional.</p>
+        </div>
+      </aside>
+      {navOpen && <div className="nav-scrim" aria-hidden="true" onClick={() => setNavOpen(false)} />}
+
+      <div className="column">
+        <header className="topbar">
           <IconButton
             label={navOpen ? "Close menu" : "Open menu"}
-            className="menu-button masthead-icon"
+            className="menu-button"
             aria-expanded={navOpen}
             aria-controls="main-nav"
             onClick={() => setNavOpen((o) => !o)}
           >
             {navOpen ? <IconX /> : <IconMenu />}
           </IconButton>
-          <NavLink to="/" className="brand">
-            <Wordmark />
-          </NavLink>
-          <nav id="main-nav" className="nav" aria-label="Main" data-open={navOpen}>
-            {navFor(me, overdue).map((group) => (
-              <div className="nav-group" key={group.title}>
-                <h2>{group.title}</h2>
-                <ul>
-                  {group.items.map((item) => (
-                    <li key={item.to}>
-                      <NavLink to={item.to} end={item.end ?? false} className="nav-link">
-                        <span>{item.label}</span>
-                        {item.count !== undefined && (
-                          <span className="count" aria-label={`${item.count} overdue`}>
-                            {item.count}
-                          </span>
-                        )}
-                      </NavLink>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </nav>
-          <div className="masthead-end">
+          <button type="button" className="search-button" onClick={() => setPalette(true)}>
+            <IconSearch size={17} />
+            <span>{me.role === "ADMIN" ? "Go to a page or action" : "Find a patient, bed or page"}</span>
+            <kbd>{IS_MAC ? "⌘K" : "Ctrl K"}</kbd>
+          </button>
+          <div className="topbar-end">
             <span className="context" title={context}>
               {context}
             </span>
@@ -150,17 +136,29 @@ export function AppShell() {
             <ThemeButton />
             <UserMenu />
           </div>
-        </div>
-      </header>
-      {navOpen && <div className="nav-scrim" aria-hidden="true" onClick={() => setNavOpen(false)} />}
-      <ConnectionBanner />
-
-      <main id="main" className="main" ref={mainRef} tabIndex={-1}>
-        <Outlet />
-      </main>
+        </header>
+        <ConnectionBanner />
+        <main id="main" className="main" ref={mainRef} tabIndex={-1}>
+          <div className="page-enter" key={location.pathname}>
+            <Suspense
+              fallback={
+                <div className="page" role="status">
+                  <span className="visually-hidden">Loading the page</span>
+                </div>
+              }
+            >
+              <Outlet />
+            </Suspense>
+          </div>
+        </main>
+      </div>
+      {palette && <CommandPalette nav={nav} onClose={closePalette} />}
+      {guide && <DemoGuide onClose={() => setGuide(false)} />}
     </div>
   );
 }
+
+const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.userAgent);
 
 const clockFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: HOSPITAL_TIME_ZONE,
@@ -195,7 +193,7 @@ function ThemeButton() {
   const { effective, setChoice } = useTheme();
   const next = effective === "dark" ? "light" : "dark";
   return (
-    <IconButton label={`Switch to ${next} theme`} className="masthead-icon" onClick={() => setChoice(next)}>
+    <IconButton label={`Switch to ${next} theme`} onClick={() => setChoice(next)}>
       {effective === "dark" ? <IconSun /> : <IconMoon />}
     </IconButton>
   );

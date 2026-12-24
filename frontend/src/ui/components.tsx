@@ -6,10 +6,11 @@ import {
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
-  type TextareaHTMLAttributes,
+  type ComponentProps,
 } from "react";
 import { Link } from "react-router";
 import { IconAlert, IconCheck, IconInfo, IconSearch } from "./icons";
+import { CountUp } from "./motion";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -133,7 +134,7 @@ export function Field({
 
 export const Input = (props: InputHTMLAttributes<HTMLInputElement>) => <input className="input" {...props} />;
 export const Select = (props: SelectHTMLAttributes<HTMLSelectElement>) => <select className="select" {...props} />;
-export const Textarea = (props: TextareaHTMLAttributes<HTMLTextAreaElement>) => (
+export const Textarea = (props: ComponentProps<"textarea">) => (
   <textarea className="textarea" {...props} />
 );
 
@@ -317,7 +318,7 @@ export function Figure({
     <div className="figure" data-tone={tone} data-zero={value === 0 || undefined}>
       <dt>{label}</dt>
       <dd>
-        {value}
+        {typeof value === "number" ? <CountUp value={value} /> : value}
         {note && <span className="note">{note}</span>}
       </dd>
     </div>

@@ -64,6 +64,15 @@ export function sql(statement: string): string {
   }).trim();
 }
 
+/** Puts the demo hospital back to its starting state, for tests that need free beds. Everybody is signed out. */
+export async function resetDemo(page: Page) {
+  await signIn(page, "admin");
+  await page.waitForLoadState("networkidle"); // a reset waits for no one: it is refused while records are being read
+  const token = (await page.context().cookies()).find((c) => c.name === "XSRF-TOKEN")!.value;
+  const answer = await page.request.post("/api/v1/demo/reset", { headers: { "X-XSRF-TOKEN": decodeURIComponent(token) } });
+  expect(answer.ok(), await answer.text()).toBe(true);
+}
+
 /** A fictional name no other test uses. */
 export function uniqueName(prefix: string) {
   const letters = "abcdefghijklmnopqrstuvwxyz";

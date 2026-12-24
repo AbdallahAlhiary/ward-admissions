@@ -74,7 +74,7 @@ test("a doctor admits, orders, transfers and discharges, and the bed board follo
   const orders = page.getByRole("table").filter({ hasText: "Chest X-ray" });
   await expect(orders).toContainText("Pending");
   await page.goto("/worklist");
-  await expect(page.getByText(`${given} Nasser`)).toBeVisible();
+  await expect(page.getByTestId(/^work-/).filter({ hasText: `${given} Nasser` })).toBeVisible();
 
   // Discharge is blocked while the order is open, and says why.
   await page.goto(`/admissions/${admissionId}`);
